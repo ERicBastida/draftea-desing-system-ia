@@ -1,0 +1,9 @@
+# Claude Code: settings locales pueden tener permisos/credenciales propias de la máquina.
+# Las skills de spec-kit (.claude/skills/) SÍ se versionan: son parte de cómo se dirigió a la IA.
+.claude/settings.local.json
+
+# OS / editores
+.DS_Store
+*.swp
+.idea/
+.vscode/

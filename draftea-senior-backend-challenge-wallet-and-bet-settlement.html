@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Draftea Senior
+Backend Challenge: Wallet and Bet Settlement</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--fg:#1f2328;--bg:#fff;--mut:#59636e;--line:#d1d9e0;--code:#f3f4f6}
+@media(prefers-color-scheme:dark){:root{--fg:#e6e8eb;--bg:#16181b;--mut:#9aa4af;--line:#353b42;--code:#22262b}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:820px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 1.2rem}
+h2{font-size:1.35rem;margin:2.2rem 0 .6rem;padding-bottom:.3rem;border-bottom:1px solid var(--line)}
+h3{font-size:1.1rem;margin:1.6rem 0 .4rem}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.94rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:.45rem .7rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.9em}
+li{margin:.25rem 0}
+</style>
+</head><body><main>
+<h1
+id="draftea-senior-backend-challenge-wallet-and-bet-settlement">Draftea
+Senior Backend Challenge: Wallet and Bet Settlement</h1>
+<h2 id="how-to-use-this-file">How to use this file</h2>
+<p>This file is the full brief. It is written so you can hand it to an
+AI assistant as context, and we expect you to work with AI
+throughout.</p>
+<p>Two things to know before you start:</p>
+<ul>
+<li><strong>The brief is incomplete on purpose.</strong> Some
+requirements are missing, some are vague, and at least two pull against
+each other. Finding them, deciding what to do, and writing down why is
+part of the work.</li>
+<li><strong>We grade decisions, not volume.</strong> A design produced
+by pasting this file into an AI and accepting the answer will be
+generic, and we have that baseline answer on hand to compare against.
+What you add, change, reject, and verify beyond it is your
+submission.</li>
+</ul>
+<p>Time budget: <strong>4 to 6 hours</strong>. Deadline: 7 days from
+receipt. You then defend the work in a 60-minute live session.</p>
+<h2 id="the-system">The system</h2>
+<p>Draftea is a sports betting platform. You are designing the part that
+holds user money and settles bets. This is a production system for real
+traffic, not a prototype.</p>
+<h3 id="in-scope">In scope</h3>
+<ol type="1">
+<li><strong>Wallet.</strong> Each user has a balance. Deposits arrive as
+confirmations from an external payment provider, which sometimes sends
+the same confirmation more than once. Users request withdrawals. Users
+read their balance constantly.</li>
+<li><strong>Bet placement.</strong> A user stakes an amount on a
+selection at specific odds. The stake must leave the available balance
+when the bet is accepted. An external odds service is the source of
+truth for prices, and prices change many times per second during a
+match.</li>
+<li><strong>Settlement.</strong> An external results provider publishes
+outcomes per market. Delivery is at-least-once, can arrive out of order,
+and the provider occasionally corrects a result it already sent. When a
+market resolves, every open bet on it is settled: winners are credited,
+losers closed, voided bets refunded.</li>
+<li><strong>Events for other teams.</strong> Notifications, bonuses,
+risk, analytics, and regulatory reporting all react to what happens
+here. You do not design those systems. You define what they receive and
+what guarantees they can rely on.</li>
+<li><strong>Audit.</strong> Every balance change must be explainable to
+a regulator: what changed, why, and in what order. Records are immutable
+and kept for 5 years.</li>
+</ol>
+<h3 id="out-of-scope">Out of scope</h3>
+<p>User registration and KYC, the payment provider integration itself,
+odds calculation, the frontend, and the internals of the consuming
+teams' systems.</p>
+<h3 id="numbers">Numbers</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Dimension</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Registered users</td>
+<td>3 million</td>
+</tr>
+<tr class="even">
+<td>Concurrent users at peak</td>
+<td>400,000</td>
+</tr>
+<tr class="odd">
+<td>Bet placement, quiet weekday</td>
+<td>200 per second</td>
+</tr>
+<tr class="even">
+<td>Bet placement, peak sustained</td>
+<td>4,000 per second</td>
+</tr>
+<tr class="odd">
+<td>Bet placement, burst after a goal</td>
+<td>12,000 per second for about 60 seconds</td>
+</tr>
+<tr class="even">
+<td>Balance reads</td>
+<td>roughly 20 for every bet placed</td>
+</tr>
+<tr class="odd">
+<td>Open bets on one popular market</td>
+<td>up to 500,000</td>
+</tr>
+<tr class="even">
+<td>Bet placement latency</td>
+<td>p99 under 400 ms, server side</td>
+</tr>
+<tr class="odd">
+<td>Settlement</td>
+<td>95% of a market's bets within 60 seconds of the result, all within 5
+minutes</td>
+</tr>
+<tr class="even">
+<td>Placement availability during live events</td>
+<td>99.95%</td>
+</tr>
+<tr class="odd">
+<td>Currency</td>
+<td>MXN today, a second country and currency within 12 months</td>
+</tr>
+<tr class="even">
+<td>Team</td>
+<td>6 backend engineers build and run this, including on-call</td>
+</tr>
+</tbody>
+</table>
+<p>Money is never lost, created, or paid twice. Infrastructure cost
+matters: we expect a rough monthly estimate.</p>
+<p>You choose the cloud, languages, databases, messaging, and everything
+else. No choice is right or wrong on its own. Unjustified choices are
+wrong.</p>
+<h2 id="questions-your-design-must-answer">Questions your design must
+answer</h2>
+<ol type="1">
+<li>Two bets for the same user arrive at the same instant and together
+exceed the balance. What happens?</li>
+<li>A placement request times out on the client and is retried. What
+happens?</li>
+<li>A market with 500,000 open bets resolves. How is it settled, how
+long does it take, and what happens if the process dies halfway?</li>
+<li>The same result arrives twice. Two results for one market arrive in
+the wrong order. A correction arrives after winners were paid. What
+happens in each case?</li>
+<li>What is the source of truth for a balance, and how would you rebuild
+or prove it?</li>
+<li>What do downstream teams receive, with what ordering and delivery
+guarantees, and how do event schemas change over time?</li>
+<li>What breaks first at 10 times the peak load, and what would you do
+about it?</li>
+<li>How is the code organized, and why that structure for this problem?
+Name patterns if you use them, and say which ones you considered and
+left out.</li>
+<li>What did you decide not to build or not to solve, and why?</li>
+</ol>
+<h2 id="what-to-submit">What to submit</h2>
+<p>A git repository with this layout. Length limits are hard limits: we
+stop reading at the limit.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Content</th>
+<th>Limit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>README.md</code></td>
+<td>The design in one page: approach, the 5 decisions that matter most,
+the 3 biggest risks, what you would do next</td>
+<td>1 page</td>
+</tr>
+<tr class="even">
+<td><code>docs/assumptions.md</code></td>
+<td>Gaps and conflicts you found in this brief, the assumption you made
+for each, and what you would have asked us</td>
+<td>1 page</td>
+</tr>
+<tr class="odd">
+<td><code>docs/architecture.md</code></td>
+<td>Components and boundaries, diagrams (context, containers, and
+sequences for placement, settlement, and one failure case), code
+organization</td>
+<td>6 pages</td>
+</tr>
+<tr class="even">
+<td><code>docs/data-and-events.md</code></td>
+<td>Stores chosen and why, schemas or key design, access patterns,
+consistency model, event catalog with schemas and guarantees</td>
+<td>5 pages</td>
+</tr>
+<tr class="odd">
+<td><code>docs/operations.md</code></td>
+<td>Capacity math, SLOs and how you measure them, failure modes, rollout
+plan, cost estimate</td>
+<td>3 pages</td>
+</tr>
+<tr class="even">
+<td><code>docs/decisions/</code></td>
+<td>5 to 8 decision records: context, options considered, choice, what
+you give up, what would make you change your mind</td>
+<td>1 page each</td>
+</tr>
+<tr class="odd">
+<td><code>specs/</code></td>
+<td>The specs and prompts you would give an AI agent to implement this:
+task breakdown, acceptance criteria, rules and guardrails. Written so
+another engineer could run them</td>
+<td>no limit</td>
+</tr>
+<tr class="even">
+<td><code>ai/transcripts/</code></td>
+<td>Complete, unedited exports of every AI conversation you used</td>
+<td>no limit</td>
+</tr>
+<tr class="odd">
+<td><code>ai/notes.md</code></td>
+<td>Where the AI was wrong or shallow, what you overrode and why, what
+you verified and how</td>
+<td>1 page</td>
+</tr>
+<tr class="even">
+<td><code>src/</code> (optional)</td>
+<td>See below</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Diagrams in Mermaid, PlantUML, or exported images are all fine.</p>
+<h3 id="about-ai-use">About AI use</h3>
+<p>Use any tools you like, as much as you like. Heavy use does not count
+against you. Unexamined use does.</p>
+<p>Submit transcripts complete and unedited, including dead ends. A
+messy transcript where you push back, ask for evidence, and change
+direction is worth more than a clean one. Do not put personal or
+confidential data from any employer into them.</p>
+<h3 id="about-code">About code</h3>
+<p>Code is optional and a full implementation earns nothing extra. If
+you write code, build the thinnest slice that proves the riskiest part
+of your design, for example the balance update under concurrency with a
+test that tries to break it. Tell us what risk the code retires.</p>
+<h2 id="how-we-evaluate">How we evaluate</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Dimension</th>
+<th>Weight</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Decisions and tradeoffs: options weighed, costs named, choices fit
+the problem</td>
+<td>25%</td>
+</tr>
+<tr class="even">
+<td>Correctness under failure: money, concurrency, duplicates, ordering,
+recovery</td>
+<td>20%</td>
+</tr>
+<tr class="odd">
+<td>Problem framing: gaps found, assumptions stated, scope
+controlled</td>
+<td>15%</td>
+</tr>
+<tr class="even">
+<td>Scale and measurement: numbers behind the claims, SLOs, cost</td>
+<td>15%</td>
+</tr>
+<tr class="odd">
+<td>AI collaboration: how you directed, challenged, and verified</td>
+<td>15%</td>
+</tr>
+<tr class="even">
+<td>Communication: someone could build from this</td>
+<td>10%</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-live-session">The live session</h2>
+<p>60 minutes. You walk us through the design, we go deep on two of your
+decisions, we change a requirement and you adapt the design on the spot,
+and we walk through a production incident together. You may use AI
+during the session.</p>
+<p>You should be able to explain and defend every line you submit.</p>
+</main></body></html>
