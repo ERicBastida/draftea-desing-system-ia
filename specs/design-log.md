@@ -556,3 +556,41 @@ consumers. Decision pending → ADR candidate "downstream event transport".
   available in mx-central-1. If a service is missing, it is a design change, not a price change.
 - Accepted risk: no second AWS region in Mexico today → DR = 3-AZ high availability + WORM
   backups (D-29). A cross-border DR region would need legal sign-off. → README top risks.
+
+### D-31 Global coordination store, separate from the user shards — DECIDED (owner, 2026-12-17)
+- One small unsharded Aurora PostgreSQL cluster (writer + replica, mx-central-1) holds the global
+  data: markets and their state, the results inbox, settlement runs, the bucket-to-cluster map,
+  the price cache source, and the reconciler state.
+- User shards keep only per-user data (accounts, ledger, bets, outbox). Needs an ADR
+  (constitution IV, an extra store) and a line in the cost model (~1 cluster r8g.large-class, TBD).
+
+### D-32 Settlement crash/concurrency: leases + heartbeat + fencing tokens — DECIDED (owner; R1–R4 accepted 2026-12-17, flagged FOR LATER REVIEW by the owner)
+Owner's rules:
+- A worker holds a lease on a (run, shard) task and renews it by heartbeat. When the lease expires,
+  another worker takes the task with a NEW fencing token. Writes carrying an older token are rejected.
+- The token is validated at commit time. Chunks and finalization are idempotent. Newer result
+  versions are processed in order. Admission to the market is closed before the PENDING barrier.
+AI refinements (accepted by the owner. The owner confirmed the key insight: the unique key prevents double payment, not a stale version):
+- (R1) **The fence must live in the same DB as the writes.** The lease and token can live in the
+  coordination store, but a commit on a user shard cannot atomically check a row in another DB.
+  → each shard has a `settlement_fence(run_id, token)` row. Taking a task over first bumps the fence
+  in that shard. Every chunk transaction checks `token = :mine` (row lock) before COMMIT, so a zombie's
+  next commit fails.
+- (R2) **Version guard, the real reason fencing matters here.** Per-bet idempotency (bet_id,
+  result_version) already prevents double payment by two live workers. What it does NOT prevent is
+  a zombie still running v2 applying v2 after v3 has re-settled the bet. Guard on every row:
+  `UPDATE bets ... WHERE settled_version < :run_version`, plus at most one active run per market
+  (unique constraint in the coordination store). A new version fences the old run, which stops.
+- (R3) **Order of a market close:** suspend admission → wait out the in-flight window (D-22, ~1 s)
+  → PENDING barrier → settle. Finalization = idempotent upsert "shard k done for run r". The run
+  completes when all shards are done.
+- (R4) **A reusable "durable task" module** (lease + heartbeat + fence + idempotent steps + done marker)
+  for the recurring jobs: settlement, reconciler, outbox relay, bucket moves (resharding), event
+  backfill (FR-037), daily WORM/NOM-151 digest.
+Alternatives considered: SQS visibility timeout as the lease (managed and simple, but no fencing
+→ relies only on R2), Postgres advisory locks / SKIP LOCKED (liveness tied to the connection,
+still needs fencing under a network partition), Step Functions / Temporal (durable orchestration,
+but one more platform to operate for 6 people; Step Functions = vendor lock-in plus per-transition cost).
+
+- O-19 → RESOLVED by D-32 (implicit progress: work left = bets with settled_version < run_version;
+  takeover through lease expiry + fence bump in the shard). REVIEW PENDING (owner).
