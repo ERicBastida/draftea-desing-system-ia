@@ -774,3 +774,4 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
   Rationale: a technically perfect system with unfamiliar betting rules loses users. Benchmark
   other platforms (their rules + app-store user complaints) before relaxing anything.
 - O-24 working template: `specs/o24-not-built.tsv` (27 rows), filled in by the owner one by one.
+- D-36 applied to docs/assumptions.md: default-rule paragraph + rows B1–B9 (2026-12-17).
