@@ -642,3 +642,57 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
   FLAG (owner): deep dive pending, because the DB is ~69% of the budget (O-18).
 - **DynamoDB** — rejected: with everything in the monolith, another DB type adds nothing (D-14).
 - Still to state: CQRS with a separate read store (candidate for the rejected list).
+
+### O-23 — CQRS: USED in a light form (owner, 2026-12-17)
+- Applied because reads vastly outnumber writes (~20:1). Separate read and write models, but the
+  projections stay on the existing infrastructure (account_balances projection in the user shard
+  + the versioned cache, D-06) to absorb high read volume. No independent read database until
+  metrics justify its cost.
+- AI addition: define the trigger metrics in advance (e.g., read QPS reaching the shard writers
+  > X% of their capacity, cache hit ratio < Y%, replica lag > Z s on the history screens), so that
+  "until metrics justify it" is testable.
+- Balance used to AUTHORIZE money movements: never the read model. Owner: "always validated
+  beforehand, that is what the validation module is for". AI precision (critical): a validation
+  step BEFORE the write is a check-then-act race (TOCTOU). Two concurrent bets can both pass it.
+  The authoritative check must be the conditional write itself, inside the same transaction as
+  the ledger entry (`UPDATE ... SET balance = balance - s WHERE balance >= s`, D-26). The
+  validation module can pre-check (fast rejection, a better message), but it is never the guarantee.
+
+### O-23 — Code organization and patterns USED (owner's rationale, 2026-12-17)
+- **Modular monolith.** The monolith exists for the time-to-ACCEPTED and the single ACID placement
+  transaction (see the rejected list). Modules exist to separate business scopes:
+  - Ownership: whoever owns betting knows exactly where their work ends.
+  - Extractability: if the business rules change and the synchronous need disappears, a module can
+    become a microservice. Preconditions: very clear boundaries, DB access segregated per module,
+    and inter-module calls simple enough to turn into a service call.
+  - AI precisions: (a) boundaries must be ENFORCED in the build (dependency rules), or they erode.
+    The tool depends on the language, which is still undecided (open). (b) betting+ledger share a
+    unit of work by design. That coupling is explicit, and it is the one thing an extraction would
+    have to redesign (into a reservation/saga).
+- **Hexagonal.** Business rules centralized in the domain layer, so they can be tested exhaustively
+  (the system moves money). Ports and adapters to adapt to a changing market: SNS+SQS → Kafka is an
+  adapter swap (D-33), the same goes for the DB.
+  AI precision (the DB): the port reduces the friction, but it is not transparent. The ledger relies
+  on the store's guarantees (ACID transactions, conditional updates, unique constraints, row locks).
+  Any replacement must offer them, so the realistic swap is "another Postgres-compatible engine",
+  not any DB.
+- **Idempotent consumers / inbox.** Money must never be processed more than once.
+- **Idempotency keys.** AI precision on terms: idempotency keys belong to client COMMANDS (deposit,
+  bet, withdrawal, PSP webhooks). Events are deduplicated by their deterministic event id (D-33).
+  Same goal, two mechanisms.
+- **Double-entry ledger.** Accounting readability: every movement has its counterpart (debit/credit),
+  so the origin of an inconsistency can be traced.
+- **Versioning (results).** Detects changes, diffs against previous versions and drives the
+  compensation (reverse vN entries + apply vN+1, D-21). Also the guard of D-32 (R2).
+- **Lease + fencing token (durable task).** Consistency under parallel workers, so that no two
+  workers take the same task without context.
+- **Set-based batch processing.** Meets 500k bets on one market: chunk + parallelize, scale the
+  workers if needed, up to a point ("two pregnant women don't make a baby faster"). AI precision:
+  the ceiling is the writer of each shard; parallelism = shards x chunks per shard, beyond that
+  more workers only add contention.
+- **Cache-aside + versioned balances.** Protects the DB from extra hits, speeds up reads, and the
+  version reveals a change. With TTL alone, a change inside the TTL is invisible. AI precision:
+  also invalidate on write (after commit) and keep a TTL as a safety net. The version lets the
+  client detect a stale value. It does not make the cache strongly consistent (D-06).
+- **Durable tasks.** Process info as state: status, attempts, lease time, access token (fence).
+- **CQRS-lite** (see above). **Transactional outbox:** owner's rationale PENDING.
