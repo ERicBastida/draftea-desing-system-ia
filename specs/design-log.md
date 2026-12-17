@@ -894,3 +894,8 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
   | SHED (90%) | 200 ms | 790 ms | 350 ms |
   Both meet the SLOs (ack < 400 ms, decision < 1 s / 2 s burst). Only B also meets the strict
   reading of the brief (the DECISION within 400 ms) at every level up to load shedding.
+- Cost of B vs A (same 2 × r8g.8xlarge at 1x, so no direct saving today): lean rows 9 → 8 per
+  bet; burst + settlement 100% → 93% of capacity; saturation 18.9k → 21.3k bets/s (+12%);
+  10x needs ~10 shards instead of 11 (~$176k vs ~$194k/mo on-demand, rough). Also removes the
+  acceptance worker pods and the PENDING sweeper. B costs more commits/s (one per bet, not
+  batched): CPU impact unmeasured, part of the T068 benchmark.
