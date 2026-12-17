@@ -880,3 +880,17 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
 - 2026-12-17: progress dashboard published as a private artifact (Data type). Data built by
   `specs/dashboard/build_data.py` (measured: words, tasks; estimated: % per deliverable/question),
   page source in `specs/dashboard/index.html`. Re-run the script and re-upload after each session.
+
+### O-28 Placement: two-phase (D-01) vs one-step synchronous — OPEN (owner raised, 2026-12-17)
+- Inconsistency found: the owner's O-23 rationale for the monolith ("a bet is accepted only after the
+  balance is checked, all in one ACID tx, within 400 ms") describes a ONE-STEP synchronous
+  placement, while D-01 (two-phase, PENDING + async micro-batched acceptance) stayed recorded.
+- Latency model `specs/capacity/latency.py` (p99, rough, DB time inflated by 1/(1−utilization)):
+  | Scenario | A ack | A decision | B ack = decision |
+  |---|---|---|---|
+  | Normal peak (21%) | 69 ms | 222 ms | 88 ms |
+  | Goal burst (64%) | 92 ms | 321 ms | 133 ms |
+  | WARN (75%) | 110 ms | 400 ms | 170 ms |
+  | SHED (90%) | 200 ms | 790 ms | 350 ms |
+  Both meet the SLOs (ack < 400 ms, decision < 1 s / 2 s burst). Only B also meets the strict
+  reading of the brief (the DECISION within 400 ms) at every level up to load shedding.
