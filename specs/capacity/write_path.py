@@ -33,6 +33,14 @@ PLACE_ROWS_MERGED = 1 + 2 + 1 + 2 + 1 + 1   # bet, 2 balances, entry, 2 postings
 #   loss: entry + 2 postings + 1 balance update (HELD) + bets update + outbox = 6
 SETTLE_ROWS = WIN_RATIO * 8 + (1 - WIN_RATIO) * 6
 
+# Outbox per-row state (D-35): every outbox row is later UPDATEd to PUBLISHED by the relay.
+# Batched (few commits) and HOT (no index churn), but still one tuple write per event.
+# Counted as a full row write → conservative. Placement emits 1 outbox row, settlement 1 per bet.
+OUTBOX_STATUS_UPDATE = 1
+PLACE_ROWS += OUTBOX_STATUS_UPDATE
+PLACE_ROWS_MERGED += OUTBOX_STATUS_UPDATE
+SETTLE_ROWS += OUTBOX_STATUS_UPDATE
+
 settle_rate = MARKET_BETS * 0.95 / SETTLE_95_WINDOW_S
 
 

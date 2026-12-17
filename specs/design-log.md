@@ -739,3 +739,18 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
   - Autovacuum tuned per partition.
 - TODO: add the outbox UPDATEs to `specs/capacity/write_path.py` and re-check the 2x headroom of
   the 7 shards (principle V).
+
+### Capacity re-check after D-35 (outbox per-row state) + D-31 (coordination store) — 2026-12-17
+- write_path.py: +1 row write per outbox event (status UPDATE, counted as a full row, conservative).
+  Burst + 500k settlement: 173,833 → **193,750 rows/s** (+11%). 10x: 1.25M → 1.38M rows/s.
+  Extra commits are negligible (batched status updates).
+- shard_sizing.py: 193,750 x 2 headroom / 50k rows/s per r8g.4xlarge writer = 7.75 → **8 shards**
+  (was 7, which was already at the edge: 6.96). D-18 amended: 8 shards. Side benefit: 1,024
+  buckets / 8 = 128 per shard (even split).
+- infra_cost.py: + the 8th shard and the coordination store (r8g.large writer + replica, ~$0.5k).
+  us-east-1: $47.2k OD / $33.2k committed (was $42.4k / $30.2k).
+  **mx-central-1 (D-30), the baseline: ~$50.7k/mo on-demand, ~$36.0k/mo committed** (was $45.7k / $32.9k).
+  The DB is now 71% of the total.
+- Owner's decision cost made visible: the per-row outbox state costs ≈ one shard ≈ $4.4k/mo OD,
+  ~$2.8k committed (Mexico). Valid trade-off for operability. To revisit with the benchmark: HOT
+  updates write less WAL than a full row, so the real cost may be lower.

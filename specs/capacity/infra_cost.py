@@ -24,7 +24,8 @@ HOT_DAYS = 90               # [ASSUMPTION] days kept in Aurora; older → S3 arc
 ARCHIVE_COMPRESSION = 5     # [ASSUMPTION] Parquet compression vs DB footprint
 
 # ---------------- Prices -----------------------------------------------------------
-AURORA_OD, AURORA_RI = 29_338, 18_473   # shard_sizing.py: 7 shards x (writer+replica) r8g.4xlarge, I/O-Opt
+AURORA_OD, AURORA_RI = 33_529, 21_112   # shard_sizing.py: 8 shards x (writer+replica) r8g.4xlarge, I/O-Opt (D-35 outbox updates)
+COORD_OD, COORD_RI = 524, 330           # D-31 coordination store: r8g.large writer+replica, I/O-Opt [3P, 1/8 of 4xlarge price]
 AURORA_STORAGE_GB = 0.225               # [3P] I/O-Optimized GB-month (AWS blog example, Bytebase)
 C7G_4XL_H = 0.58                        # [3P] Holori/DoIT
 C7G_2XL_H = 0.29                        # half of 4xl
@@ -62,7 +63,8 @@ lcu = max(egress_gb * 3 / H, 100_000 / 3_000)   # processed GB/h (req+resp ~3x) 
 
 lines = [
     # (component, on-demand $, committed $, note)
-    ("Aurora PG compute (7 shards x writer+replica)", AURORA_OD, AURORA_RI, "sized for burst+settlement x2, 24/7"),
+    ("Aurora PG compute (8 shards x writer+replica)", AURORA_OD, AURORA_RI, "sized for burst+settlement x2, 24/7"),
+    ("Aurora coordination store (D-31, unsharded)", COORD_OD, COORD_RI, "markets, results inbox, runs, bucket map"),
     (f"Aurora storage ({HOT_DAYS} d hot ≈ {hot_gb/1e3:.1f} TB)", hot_gb * AURORA_STORAGE_GB, hot_gb * AURORA_STORAGE_GB, "cluster volume shared by replica"),
     ("Aurora backups/PITR beyond free tier", 500, 500, "ASSUMPTION"),
     (f"App monolith (peak {peak_app:.0f} / base {base_app} x c7g.4xl, avg {avg_app:.1f})", avg_app * C7G_4XL_H * H, avg_app * C7G_4XL_H * H * (1 - SAVINGS_PLAN), "scheduled scale-up before live events"),

@@ -8,7 +8,7 @@ Every price is an INPUT with its source; none is verified against the AWS Price 
 import math
 
 # --- Demand (from write_path.py) -------------------------------------------------
-NEED_ROWS = {"burst + settlement": 174_000, "10x burst + settlement": 1_254_000}
+NEED_ROWS = {"burst + settlement": 193_750, "10x burst + settlement": 1_381_750}  # incl. outbox status updates (D-35)
 
 # --- Supply per shard writer (ASSUMPTION, derate of vendor pgbench) --------------
 # Evidence: 16 vCPU r8gd NVMe HA ≈ 14k-25k TPC-B TPS ≈ 56k-100k row writes/s (ClickHouse
