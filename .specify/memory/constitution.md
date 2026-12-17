@@ -1,6 +1,8 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.1.0 (MINOR: new section "Engineering Delivery Conventions")
+- Version change: 1.1.0 → 1.1.1 (PATCH: ownership rebalanced, Wallet 3 takes event schemas,
+  backfill and the audit archive from Platform; 2026-12-17). Before: 1.0.0 → 1.1.0 (MINOR: new
+  section "Engineering Delivery Conventions")
 - Modified principles: none
 - Added sections: Engineering Delivery Conventions (module ownership, incremental stacked PRs of
   ~15 files, mandatory acceptance criteria, local + dev testing per PR, an end-to-end test per
@@ -111,9 +113,11 @@ producer.
 
 These conventions are part of the project scope: every plan and task list MUST follow them.
 
-- **Module ownership.** The team of 6 is split by module: Wallet 3 (`ledger`, `wallet`),
-  Bet 1 (`betting`, `markets`), Settlement 1 (`settlement`), Platform/Infra 1 (`platform`,
-  `events`, infrastructure, CI, observability). Every task MUST belong to exactly one module, so
+- **Module ownership.** The team of 6 is split by module: Wallet 3 (`ledger`, `wallet`, event
+  schemas and backfill, the audit archive: WORM pipeline and NOM-151 digest), Bet 1 (`betting`,
+  `markets`), Settlement 1 (`settlement`), Platform/Infra 1 (`platform`, outbox/relay,
+  infrastructure, CI, observability). Ownership may be rebalanced in tasks.md to even the load;
+  the module table in the task list is authoritative. Every task MUST belong to exactly one module, so
   that an engineer only takes tasks from their own module and never switches scope. Work that
   crosses modules MUST be split into a contract task (the port interface, owned by the providing
   module) and per-module implementation tasks.
@@ -153,4 +157,4 @@ These conventions are part of the project scope: every plan and task list MUST f
   an ADR.
 - Compliance is reviewed at each plan's Constitution Check and again before submission.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-17
+**Version**: 1.1.1 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-17

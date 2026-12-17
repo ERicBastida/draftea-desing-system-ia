@@ -17,10 +17,10 @@ every user story closes with an end-to-end task.
 
   | Chain | Engineer | Modules | Scope |
   |---|---|---|---|
-  | `plt` | Platform/Infra | platform, events, deploy | Router, durable tasks, outbox/relay, schemas, shedding, WORM, CI/IaC |
+  | `plt` | Platform/Infra | platform, events (outbox/relay), deploy | Router, durable tasks, outbox/relay, consumer queues, shedding, reconciler framework, CI/IaC, load tests |
   | `w1` | Wallet 1 | ledger | Ledger core, postings, reversals, invariants, audit |
   | `w2` | Wallet 2 | wallet (money in/out) | Deposits, withdrawals, KYC gate, debt, correction window |
-  | `w3` | Wallet 3 | wallet (balances, bonus) | Stake split, read model, cache, push, bonus operations |
+  | `w3` | Wallet 3 | wallet (balances, bonus), events (schemas, backfill), audit archive | Stake split, read model, cache, push, bonus, event schemas, backfill, WORM pipeline, NOM-151 digest (Platform reviews the IaC parts) |
   | `bet` | Bet | betting, markets | Catalog, odds, intake, acceptance, limits, suspension, barrier |
   | `set` | Settlement | settlement | Results inbox, runs, chunks, throttle, corrections |
 
@@ -219,13 +219,13 @@ now work in parallel.
 
 **Independent test**: `e2e/us7_events`.
 
-- [ ] T052 [P] [US7] (PLT · plt/15) JSON Schemas v1 for every event in contracts/events.md, in `src/schemas/events/`, plus a test helper that validates producer payloads
+- [ ] T052 [P] [US7] (W3 · w3/08) JSON Schemas v1 for every event in contracts/events.md, in `src/schemas/events/`, plus a test helper that validates producer payloads
   - AC: every producer test validates its payload against the schema. CI fails on a mismatch.
-- [ ] T053 [US7] (PLT · plt/16) Consumer queues in `deploy/terraform/events/`: one SQS queue + DLQ per team, subscriptions mapped to streams (filter policies expressible as Kafka topics)
+- [ ] T053 [US7] (PLT · plt/15) Consumer queues in `deploy/terraform/events/`: one SQS queue + DLQ per team, subscriptions mapped to streams (filter policies expressible as Kafka topics)
   - AC: each team's queue receives only its subscribed types. DLQ alarms fire in dev.
-- [ ] T054 [US7] (PLT · plt/17) Backfill as a durable task plus `POST /v1/ops/backfill` (FR-037) in `src/internal/events/backfill/`
+- [ ] T054 [US7] (W3 · w3/09) Backfill as a durable task plus `POST /v1/ops/backfill` (FR-037) in `src/internal/events/backfill/`
   - AC: a backfill over a range reproduces the same event ids and payloads. It can resume after a crash.
-- [ ] T055 [US7] (PLT · plt/18) **E2E** `src/test/e2e/us7_events/`
+- [ ] T055 [US7] (W3 · w3/10) **E2E** `src/test/e2e/us7_events/`
   - AC: US7 scenarios 1–4 pass locally and in dev (rollback → no event, same id twice, per-stream order, optional field tolerated).
 
 ---
@@ -238,9 +238,9 @@ now work in parallel.
   - AC: an injected mismatch raises an alert within 5 min. A full daily run shows 100% of accounts matching.
 - [ ] T057 [US8] (W1 · w1/08) `GET /v1/ops/audit/{user_id}?at=` in `src/internal/ledger/adapters/http/audit.go`: ordered movements with cause and external reference, and the balance recomputed at time T
   - AC: the answer arrives in under 1 min for a 5-year history (SC-007). The recomputed balance equals the stored one.
-- [ ] T058 [P] [US8] (PLT · plt/19) WORM pipeline in `deploy/terraform/worm/` and `src/cmd/reconciler/cdc/`: logical replication → Firehose → S3 Object Lock, compliance mode, 5 years (FR-039)
+- [ ] T058 [P] [US8] (W3 · w3/11) WORM pipeline in `deploy/terraform/worm/` and `src/cmd/reconciler/cdc/`: logical replication → Firehose → S3 Object Lock, compliance mode, 5 years (FR-039)
   - AC: every committed entry appears in S3 within 5 min. Delete and overwrite are refused even for an admin role.
-- [ ] T059 [US8] (PLT · plt/20) Daily digest, comparison and NOM-151 seal in `src/internal/platform/digest/`, behind a PSC port with a fake adapter in dev
+- [ ] T059 [US8] (W3 · w3/12) Daily digest, comparison and NOM-151 seal in `src/internal/platform/digest/`, behind a PSC port with a fake adapter in dev
   - AC: tampering with a row in dev produces a mismatch alert. The digest receipt is stored in WORM.
 - [ ] T060 [US8] (W1 · w1/09) **E2E** `src/test/e2e/us8_audit/`
   - AC: US8 scenarios 1–3 pass locally and in dev.
@@ -253,7 +253,7 @@ now work in parallel.
 
 - [ ] T061 [P] [US9] (BET · bet/09) Stale-feed auto-suspension and the kill switch in `src/internal/markets/app/staleness.go` and `src/internal/markets/adapters/http/ops.go` (FR-030)
   - AC: no odds for longer than the threshold → SUSPENDED, `market.suspended` event, intents refused. Operator reopen works.
-- [ ] T062 [P] [US9] (PLT · plt/21) Reconciler framework in `src/cmd/reconciler/` and `src/internal/platform/reconcile/`: rules are registered per module. Automatic action only when no money moves, otherwise an alert with a runbook link (D-23)
+- [ ] T062 [P] [US9] (PLT · plt/16) Reconciler framework in `src/cmd/reconciler/` and `src/internal/platform/reconcile/`: rules are registered per module. Automatic action only when no money moves, otherwise an alert with a runbook link (D-23)
   - AC: a rule tagged `moves_money` can only alert. Every alert carries its runbook URL.
 - [ ] T063 [US9] (BET · bet/10) Rule: an intent stuck in PENDING is retried, then REJECTED(timeout), in `src/internal/betting/app/reconcile_pending.go`
   - AC: a stuck intent with no hold ends REJECTED(timeout) with no operator action.
@@ -275,15 +275,15 @@ now work in parallel.
 
 ## Phase 13: Polish and cross-cutting
 
-- [ ] T068 (PLT · plt/22) Write-capacity benchmark in `src/test/load/writer_bench/`: the lean write path on r8g.8xlarge, which replaces assumption T1 (docs/assumptions.md)
+- [ ] T068 (PLT · plt/17) Write-capacity benchmark in `src/test/load/writer_bench/`: the lean write path on r8g.8xlarge, which replaces assumption T1 (docs/assumptions.md)
   - AC: a report of sustained rows/s per writer at p99 commit latency < 20 ms. `ten_x.py` is updated with the measured value.
-- [ ] T069 (PLT · plt/23) Bucket move (split path) as a durable task in `src/internal/platform/shardrouter/move.go` (data-model.md `bucket_map.state`)
+- [ ] T069 (PLT · plt/18) Bucket move (split path) as a durable task in `src/internal/platform/shardrouter/move.go` (data-model.md `bucket_map.state`)
   - AC: moving a bucket under load loses no money and duplicates nothing (invariants green). The frozen window for the bucket stays under 2 s.
-- [ ] T070 (PLT · plt/24) Alarms and runbooks in `deploy/terraform/alarms/` and `docs/runbooks/`: WARN 60%, SPLIT 75%, SHED 90% per shard, settlement SLO burn, DLQ depth, invariant breach
+- [ ] T070 (PLT · plt/19) Alarms and runbooks in `deploy/terraform/alarms/` and `docs/runbooks/`: WARN 60%, SPLIT 75%, SHED 90% per shard, settlement SLO burn, DLQ depth, invariant breach
   - AC: each alarm fires in dev through a synthetic trigger and links its runbook.
-- [ ] T071 (PLT · plt/25) Full staging load test in `src/test/load/burst_settle.js`: 12k intents/s for 60 s while a 500k market settles
+- [ ] T071 (PLT · plt/20) Full staging load test in `src/test/load/burst_settle.js`: 12k intents/s for 60 s while a 500k market settles
   - AC: SC-001..SC-004 measured and reported. Shedding only activates above 90%.
-- [ ] T072 (PLT · plt/26) Launch readiness: SNS quota increase in mx-central-1, RDS Proxy/ElastiCache availability confirmed, the PSC contract for NOM-151
+- [ ] T072 (PLT · plt/21) Launch readiness: SNS quota increase in mx-central-1, RDS Proxy/ElastiCache availability confirmed, the PSC contract for NOM-151
   - AC: each item is confirmed in writing and linked from `docs/operations.md`.
 
 ---
@@ -296,10 +296,10 @@ now work in parallel.
   **US5** needs T017. **US6** needs T017 and T041. **US7** needs T012 and the producers of the
   other stories. **US8** needs T014. **US9** needs T018 and T031.
 - **Chains (stacked PR order)**:
-  - plt: 01→26
+  - plt: 01→21
   - w1: 01→09
   - w2: 01→10
-  - w3: 01→07
+  - w3: 01→12
   - bet: 01→11
   - set: 01→09
 
@@ -309,7 +309,7 @@ now work in parallel.
 Phase1(plt) ─► Phase2 ─┬─► US1 (bet,w3,plt) ─► MVP
                        ├─► US2 (w2)
                        ├─► US3 (set,bet,w1) ─► US4 (w1,w2,set)
-                       ├─► US5 (w3) · US6 (w2) · US7 (plt) · US8 (w1,plt) · US9 (bet,plt,set)
+                       ├─► US5 (w3) · US6 (w2) · US7 (w3,plt) · US8 (w1,w3) · US9 (bet,plt,set)
                        └─► Bonus (w3) · Polish (plt)
 ```
 
@@ -323,7 +323,7 @@ Phase1(plt) ─► Phase2 ─┬─► US1 (bet,w3,plt) ─► MVP
   - Settlement on T031 (US3)
   - W1 on T034 (US3)
 - **US3**: T031 (set), T033 (bet contract) and T034 (w1) in parallel, then T035.
-- **US8**: T056 (w1) and T058 (plt) in parallel.
+- **US8**: T056 (w1) and T058 (w3) in parallel.
 
 ## Implementation strategy
 
@@ -336,6 +336,8 @@ Phase1(plt) ─► Phase2 ─┬─► US1 (bet,w3,plt) ─► MVP
    assumption T1, which the whole sizing rests on.
 
 **Totals**: 72 tasks.
+
+Per chain (rebalanced 2026-12-17): plt 21 · bet 11 · w3 12 · w2 10 · w1 9 · set 9.
 
 | Group | Tasks |
 |---|---|

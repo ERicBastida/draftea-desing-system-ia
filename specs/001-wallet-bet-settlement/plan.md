@@ -77,10 +77,10 @@ seal. Region: AWS Mexico (Central).
 
 | Engineers | Module(s) | Owns (user stories / requirements) |
 |---|---|---|
-| Wallet ×3 (W1, W2, W3) | `ledger`, `wallet` | Ledger core, holds, balance projection (US1 money side), deposits (US2), corrections/debt (US4), balance reads (US5), withdrawals (US6), bonus (FR-031..034), audit and invariants (US8) |
+| Wallet ×3 (W1, W2, W3) | `ledger`, `wallet`, event schemas/backfill, audit archive | W1 ledger core, reversals, invariants, audit (US8). W2 deposits (US2), debt (US4), withdrawals (US6). W3 stake split, reads (US5), bonus, event schemas + backfill (US7), WORM + NOM-151 digest (FR-039) |
 | Bet ×1 | `betting`, `markets` | Intent intake, acceptance workers, odds tolerance, limits, catalog, suspensions, kill switch (US1, US9 market side) |
 | Settlement ×1 | `settlement` | Results inbox, runs, barrier, set-based chunks, corrections (US3, US4 settlement side) |
-| Platform/Infra ×1 | `platform`, `events`, infra | Shard router, durable tasks, idempotency, admission control and load shedding, outbox and relay, event schemas, WORM/NOM-151 pipeline, reconciler framework, CI, IaC, observability (US7, FR-038, FR-039) |
+| Platform/Infra ×1 | `platform`, outbox/relay, infra | Shard router, durable tasks, idempotency, admission control and load shedding, outbox and relay, consumer queues, reconciler framework, CI, IaC, observability (FR-038) |
 
 Cross-module work is split into a **contract task**, owned by the module that provides the port,
 and implementation tasks in each consuming module. No engineer takes tasks outside their module.
