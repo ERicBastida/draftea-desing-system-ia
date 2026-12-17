@@ -775,3 +775,31 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
   other platforms (their rules + app-store user complaints) before relaxing anything.
 - O-24 working template: `specs/o24-not-built.tsv` (27 rows), filled in by the owner one by one.
 - D-36 applied to docs/assumptions.md: default-rule paragraph + rows B1–B9 (2026-12-17).
+
+### O-27 Cheaper alternatives to 8 shards from day 1 — OPEN (owner raised, 2026-12-17)
+Model: `specs/capacity/write_alternatives.py` (mx-central-1, I/O-Opt, unverified single-writer
+ceilings above 8xl: 16xl 140k, 24xl 170k, 48xl 200k rows/s, sub-linear).
+| Option | OD/mo | 1yr/mo | Capacity vs burst+settle (194k) |
+|---|---|---|---|
+| 0 Current 8 x 4xl pairs | $35.2k | $22.2k | 2.1x |
+| 1 Vertical 48xl pair | $52.9k | $33.3k | 1.0x, no room left to grow |
+| 2 16xl pair + 48xl for known events | $23.4k | $16.9k | 0.7x unplanned |
+| 3 Shard-ready, 2 x 16xl pairs | $35.2k | $22.2k | 1.4x |
+| 3b Shard-ready, 1 x 16xl pair | $17.6k | $11.1k | 0.7x (burst alone 1.06x) |
+| L Leaner write path, 6 x 4xl pairs | $26.4k | $16.6k | 1.5x |
+Findings:
+- Aurora price is LINEAR in instance size, throughput is SUB-linear → the same capacity on fewer,
+  bigger writers never costs less. Savings only come from: less 24/7 headroom, scheduled scaling,
+  or fewer rows per bet.
+- Correction: replicas are read-only, they add no write capacity (owner's option 1 wording).
+- Correction: sharding by user_id does NOT break ACID for our operations. Placement, deposit,
+  withdrawal = one user = one shard. Settlement is per-bet local. The cost of sharding is
+  operational (routing, resharding, the fan-out barrier, cross-shard reporting), not ACID.
+- Option 2 ("dedicated hardware per event") is only valid as a scheduled upsize of the SAME writer.
+  A separate DB per event = partitioning by market, which breaks the bet+balance ACID tx (rejected
+  in O-xx). Goal bursts happen in any big match, so they are not schedulable.
+- Owner's option 3 is the 1,024-bucket design (D-17) with N=1 cluster at start: the code is
+  identical, only the bucket map changes.
+AI proposal (pending the owner's decision): 3b + L + settlement yields to placement during bursts,
+with a benchmark as the gate and a split trigger (e.g., writer CPU > 60% sustained, or measured
+headroom < 1.5x) → ~$17.6k OD / $11.1k committed (saves ~$17.6k / ~$11.1k per month vs option 0).
