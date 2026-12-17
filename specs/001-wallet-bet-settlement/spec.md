@@ -392,8 +392,11 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
 
 - **FR-023**: Every state change relevant to other teams MUST produce an event if and only if the
   change is committed (no events for rolled-back changes, no lost events for committed ones).
-- **FR-024**: Events MUST be delivered at least once and carry a unique identifier. Ordering MUST
-  be guaranteed per bettor for money events and per market for settlement events.
+- **FR-024**: Events MUST be delivered at least once and carry a deterministic identifier derived
+  from the business fact (entity, operation, result version). Ordering MUST be guaranteed per
+  stream and partition key (per bettor for money and bet events), with a gapless sequence per
+  stream. Settlement events MUST carry the result version so that consumers never apply an older
+  version over a newer one. No total order per market is guaranteed. (D-33)
 - **FR-025**: Event formats MUST be versioned. Changes MUST be backward compatible. Breaking changes
   MUST ship as a new version that coexists with the old one for a documented deprecation period.
 - **FR-037**: The system MUST be able to regenerate, on demand, every event for a given time range
@@ -428,6 +431,13 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
   MUST enter the normal settlement path. Everything else MUST raise an alert with a runbook.
 - **FR-030**: The system MUST suspend a market automatically when its price feed exceeds the
   staleness threshold, and MUST let operators suspend or reopen any market.
+- **FR-038**: When load exceeds capacity, the system MUST shed new work gracefully before any
+  database work: new bet intents are refused with a retry-after hint and a clear message, history
+  reads may be served stale, withdrawals are queued. Intents already acknowledged, deposits and
+  the settlement of accepted bets MUST never be shed. (D-38)
+- **FR-039**: The system MUST make tampering with the movement history detectable, including by
+  database administrators: an independent write-once copy of every movement, a daily comparison
+  against it, and a daily digest sealed with a legally recognized timestamp (NOM-151). (D-29)
 
 ### Key Entities
 
@@ -506,3 +516,6 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
   from existing services.
 - Operations work under the team model of D-25: one 24/7 rotation of 6 engineers over the whole
   system.
+- Infrastructure runs inside Mexico (AWS Mexico Central), assuming Mexican regulation requires
+  in-country servers; to confirm with Draftea's legal team. (D-30)
+- Business rules outside the team's experience take the most conservative option. (D-36)

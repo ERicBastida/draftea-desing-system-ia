@@ -1,23 +1,16 @@
 <!--
 Sync Impact Report
-- Version change: (template, unversioned) → 1.0.0
-- Principles defined (all new):
-  I. Immutable Ledger Is the Source of Truth (NON-NEGOTIABLE)
-  II. End-to-End Idempotency (NON-NEGOTIABLE)
-  III. Correct by Compensation, Never by Mutation (NON-NEGOTIABLE)
-  IV. Operable by Six Engineers
-  V. Numbers Before Claims
-  VI. Events Are a Public Contract
-- Added sections: Deliverable Constraints, Quality Gates & Workflow, Governance
+- Version change: 1.0.0 → 1.1.0 (MINOR: new section "Engineering Delivery Conventions")
+- Modified principles: none
+- Added sections: Engineering Delivery Conventions (module ownership, incremental stacked PRs of
+  ~15 files, mandatory acceptance criteria, local + dev testing per PR, an end-to-end test per
+  feature). Owner decision, 2026-12-17.
 - Removed sections: none
-- Considered and NOT adopted (by owner decision, 2026-12-16):
-  - "Integer minor units + explicit currency" as a constitutional principle → money representation
-    is left to the data design (docs/data-and-events.md + ADR), not fixed here.
-  - "Fail closed on doubt" → the availability (99.95%) vs. correctness tension is left open for
-    the spec/ADRs to resolve explicitly, not pre-decided by governance.
-- Templates: plan-template.md "Constitution Check" reads this file at runtime; no template edits
-  required (scope of /speckit-constitution is this file only).
+- Templates: tasks-template.md and plan-template.md read this file at runtime; no template edits
+  (the scope of /speckit-constitution is this file only).
 - Deferred TODOs: none
+- History: 1.0.0 (2026-12-16) rejected "integer minor units" and "fail closed on doubt" as
+  principles (left to the data design and ADRs).
 -->
 
 # Draftea Wallet & Bet Settlement Constitution
@@ -114,6 +107,28 @@ producer.
 - Transcripts MUST be complete and unedited, and MUST NOT contain personal or confidential data
   from any employer; how both constraints are reconciled MUST be recorded in ai/notes.md.
 
+## Engineering Delivery Conventions
+
+These conventions are part of the project scope: every plan and task list MUST follow them.
+
+- **Module ownership.** The team of 6 is split by module: Wallet 3 (`ledger`, `wallet`),
+  Bet 1 (`betting`, `markets`), Settlement 1 (`settlement`), Platform/Infra 1 (`platform`,
+  `events`, infrastructure, CI, observability). Every task MUST belong to exactly one module, so
+  that an engineer only takes tasks from their own module and never switches scope. Work that
+  crosses modules MUST be split into a contract task (the port interface, owned by the providing
+  module) and per-module implementation tasks.
+- **Incremental, stacked PRs.** One task = one PR. A PR SHOULD touch about 15 files or fewer
+  (generated code, lock files and fixtures excluded). Larger work MUST be split into a sequence
+  where each task adds functionality on top of the previous one, reviewed as a GitHub stacked
+  PR chain. Every PR in the stack MUST build and pass its tests on its own.
+- **Acceptance criteria are mandatory.** Every task MUST state verifiable acceptance criteria
+  (Given / When / Then or an equivalent checkable list). A task without them is not ready.
+- **Tested in local and dev.** Every PR MUST pass its tests locally (unit tests plus integration
+  tests against a local PostgreSQL) and MUST be deployed and checked in the dev environment
+  before merge.
+- **An end-to-end test closes every feature.** When all tasks of a feature (user story) are done,
+  a final task MUST add an end-to-end integration test of the whole flow across modules.
+
 ## Quality Gates & Workflow
 
 - **ADR per decision**: any decision that changes cost, correctness, or operations MUST have an ADR
@@ -138,4 +153,4 @@ producer.
   an ADR.
 - Compliance is reviewed at each plan's Constitution Check and again before submission.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16
+**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-17

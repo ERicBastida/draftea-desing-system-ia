@@ -868,3 +868,12 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
   1,024 buckets allow up to 1,024 shards, so the same code path applies.
 - 2026-12-17: docs/architecture.md written (context, containers, placement/settlement/failure
   sequences in Mermaid, code organization). ai/notes.md first full draft.
+
+### D-39 Start with 2 shards of r8g.8xlarge instead of 1 x 16xl — DECIDED (owner, 2026-12-17; amends D-37)
+- Same price (~$17.6k OD / $11.1k committed in Mexico, Aurora compute), 170k rows/s instead of 140k
+  (sub-linear scaling favors smaller writers), and the bucket split path runs from day 1 instead of
+  being tried for the first time under pressure. Cost: shard routing + barrier fan-out live from the start.
+- New thresholds (ten_x.py, aggregate of 2 shards, users spread evenly by buckets): peak 21%,
+  burst 64%, burst + settlement 100%. Saturation 18.9k bets/s (4.7x peak, 1.57x burst). WARN is
+  reached by a 0.94x burst, SPLIT (3rd shard) by a 1.18x burst.
+- T1 updated in docs/assumptions.md. Total cost unchanged: ~$33.1k OD / $24.9k committed (Mexico).

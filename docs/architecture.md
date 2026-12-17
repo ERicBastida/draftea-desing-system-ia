@@ -43,7 +43,7 @@ flowchart TB
     end
     subgraph Data
         PROXY[RDS Proxy / PgBouncer]
-        SH[(Aurora PG user cluster<br/>shard-ready: 1,024 buckets → 1 cluster today<br/>accounts, ledger, bets, outbox)]
+        SH[(Aurora PG user shards x2<br/>1,024 buckets by user_id → 2 shards today<br/>accounts, ledger, bets, outbox)]
         CO[(Aurora PG coordination store<br/>markets, results inbox, settlement runs,<br/>bucket map, task leases)]
         RC[(Redis<br/>versioned balances, market state)]
     end
@@ -74,7 +74,7 @@ flowchart TB
 | Ingestion | Markets, odds, suspensions, versioned results inbox, PSP webhooks | Pods |
 | Outbox relay | Publishes outbox rows with per-row state, retries, parks poison events | One per shard |
 | Reconciler | Pull-API recovery (injected as late webhooks), ledger-vs-WORM check, NOM-151 digest | Durable tasks |
-| User cluster | All per-user data; the only place money moves | Split buckets to new clusters (trigger: 75%) |
+| User shards (2, r8g.8xlarge) | All per-user data; the only place money moves | Move buckets to a new shard (trigger: 75%) |
 | Coordination store | Global, unsharded data | Small; vertical |
 
 **Boundaries.** A bet and its money hold are written in one transaction on the user's shard (this
