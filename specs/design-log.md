@@ -835,3 +835,36 @@ headroom < 1.5x) → ~$17.6k OD / $11.1k committed (saves ~$17.6k / ~$11.1k per 
 - T1 assumption (owner, 2026-12-17): r8g.16xlarge writer = 140k rows/s, leaving room for normal
   activity (peak 23% with the lean path). Recorded in docs/assumptions.md. O-24 template
   regenerated after D-37/D-38 (32 rows).
+
+### O-22b What breaks first at 10x — single shard-ready cluster (D-37), with alarm thresholds (2026-12-17)
+Model: `specs/capacity/ten_x.py` (T1: 140k rows/s, lean path 9 rows/bet placement, 7.8 settlement).
+Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 36k (26%), burst
+108k (77%), burst + settlement 170k (121%). docs/assumptions.md T1 updated.
+- **Saturation of one writer:** 15.6k bets/s placement only (3.9x sustained peak, 1.30x burst).
+  8.7k bets/s while a 500k market settles at full speed.
+- **Alarm thresholds (share of writer capacity, measured as rows/s or commit latency):**
+  | Level | Share | Bets/s (placement only / with settlement) | Growth that reaches it |
+  |---|---|---|---|
+  | WARN, plan the split | 60% | 9.3k / 2.5k | peak 2.3x · burst 0.78x |
+  | SPLIT trigger | 75% | 11.7k / 4.8k | peak 2.9x · burst 0.97x |
+  | SHED, load shedding on | 90% | 14.0k / 7.1k | peak 3.5x · burst 1.17x |
+  | SATURATED | 100% | 15.6k / 8.7k | peak 3.9x · burst 1.30x |
+  Alarms use two windows: sustained (15-min p95) and burst (weekly max of 1-min peaks).
+- **KEY FINDING:** at 1x the goal burst already sits at 77% → above WARN, at the SPLIT trigger.
+  The single cluster works today only with settlement yielding during bursts: the settlement rate
+  drops to (140k − 108k)/7.8 ≈ 4.1k bets/s during the ~60 s burst → the 95%-in-60 s SLO slips by
+  about 30–60 s in an overlap. So the split is a near-term action (months), not "someday".
+  Option for the owner (same price as D-37): 2 shards of r8g.8xlarge (pairs) = $17.6k OD, the same
+  as 1 x 16xl, but 170k rows/s (sub-linear scaling favors smaller writers), and the bucket split
+  path is exercised from day 1. Cost: shard routing + barrier fan-out live from the start.
+- **Break order with load (1 cluster):**
+  1. SNS publish quota (30k msg/s) — already ~1x (unchanged, O-25).
+  2. The DB writer — burst at 1.3x, sustained peak at 3.9x. Action: split by buckets (75% trigger).
+  3. Connection fan-in — now ALL app connections hit ONE writer; Aurora max_connections caps out
+     before 10x → RDS Proxy / PgBouncer from day 1 (cheap, keep it).
+  4. Cache hot key for a viral market at ~10x (unchanged: in-process market cache).
+  5. Horizontal with cost only: app fleet, WebSocket (4M conns), ALB, Redis.
+- **At 10x:** 1.14M rows/s → 11 shards (16xl pairs at the 75% level) ≈ $194k/mo OD (Mexico). The
+  1,024 buckets allow up to 1,024 shards, so the same code path applies.
+- 2026-12-17: docs/architecture.md written (context, containers, placement/settlement/failure
+  sequences in Mermaid, code organization). ai/notes.md first full draft.
