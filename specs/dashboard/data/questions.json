@@ -2,50 +2,50 @@
  {
   "question": "Q1",
   "topic": "Bet placement and balance consistency",
-  "design_pct": 95,
-  "written_pct": 40
+  "design_pct": 100,
+  "written_pct": 90
  },
  {
   "question": "Q2",
   "topic": "Settling a 500k-bet market",
-  "design_pct": 90,
-  "written_pct": 35
+  "design_pct": 95,
+  "written_pct": 90
  },
  {
   "question": "Q3",
   "topic": "Result corrections after payout",
-  "design_pct": 90,
-  "written_pct": 25
+  "design_pct": 95,
+  "written_pct": 85
  },
  {
   "question": "Q4",
   "topic": "Failures and provider outages",
-  "design_pct": 85,
-  "written_pct": 30
+  "design_pct": 90,
+  "written_pct": 85
  },
  {
   "question": "Q5",
   "topic": "Proving the ledger was not tampered with",
-  "design_pct": 90,
-  "written_pct": 15
+  "design_pct": 95,
+  "written_pct": 85
  },
  {
   "question": "Q6",
   "topic": "Event contract for 5 teams",
-  "design_pct": 90,
-  "written_pct": 40
+  "design_pct": 95,
+  "written_pct": 90
  },
  {
   "question": "Q7",
   "topic": "What breaks first at 10x",
-  "design_pct": 90,
-  "written_pct": 20
+  "design_pct": 95,
+  "written_pct": 90
  },
  {
   "question": "Q8",
   "topic": "Code organization and patterns",
   "design_pct": 95,
-  "written_pct": 70
+  "written_pct": 85
  },
  {
   "question": "Q9",

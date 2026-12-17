@@ -2,12 +2,12 @@
  {
   "deliverable": "README.md",
   "brief_asks": "Design in one page: approach, 5 decisions, 3 risks, next steps",
-  "complete_pct": 5,
-  "next_step": "Write last, from the ADRs",
-  "words": 120,
+  "complete_pct": 75,
+  "next_step": "Add the not-built list from O-24; trim to 1 page",
+  "words": 524,
   "limit_pages": 1,
   "limit_words": 500,
-  "pages_used": 0.2
+  "pages_used": 1.0
  },
  {
   "deliverable": "docs/assumptions.md",
@@ -32,33 +32,33 @@
  {
   "deliverable": "docs/data-and-events.md",
   "brief_asks": "Stores, schemas, access patterns, consistency, event catalog",
-  "complete_pct": 10,
-  "next_step": "Condense data-model.md + contracts/events.md",
-  "words": 26,
+  "complete_pct": 90,
+  "next_step": "Review after O-24 answers",
+  "words": 1658,
   "limit_pages": 5,
   "limit_words": 2500,
-  "pages_used": 0.1
+  "pages_used": 3.3
  },
  {
   "deliverable": "docs/operations.md",
   "brief_asks": "Capacity math, SLOs and measurement, failure modes, rollout, cost",
-  "complete_pct": 10,
-  "next_step": "Write from specs/capacity/*.py",
-  "words": 22,
+  "complete_pct": 90,
+  "next_step": "Replace T1 with the benchmark when run",
+  "words": 1373,
   "limit_pages": 3,
   "limit_words": 1500,
-  "pages_used": 0.0
+  "pages_used": 2.7
  },
  {
   "deliverable": "docs/decisions/",
   "brief_asks": "5 to 8 ADRs, 1 page each",
-  "complete_pct": 0,
-  "next_step": "Pick 5–8 of the candidates in the design log",
-  "words": 0,
+  "complete_pct": 90,
+  "next_step": "7 written; owner review; O-25 Kafka revisit",
+  "words": 2704,
   "limit_pages": null,
   "limit_words": null,
-  "pages_used": 0.0,
-  "count": 0
+  "pages_used": 5.4,
+  "count": 7
  },
  {
   "deliverable": "specs/",

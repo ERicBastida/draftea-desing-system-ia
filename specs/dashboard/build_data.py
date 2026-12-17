@@ -30,12 +30,12 @@ def count(rel, pattern):
 
 # path, limit (pages or None), what the brief asks, ESTIMATE % complete, next step
 DELIVERABLES = [
-    ("README.md", 1, "Design in one page: approach, 5 decisions, 3 risks, next steps", 5, "Write last, from the ADRs"),
+    ("README.md", 1, "Design in one page: approach, 5 decisions, 3 risks, next steps", 75, "Add the not-built list from O-24; trim to 1 page"),
     ("docs/assumptions.md", 1, "Gaps, assumption taken, question for Draftea", 60, "Add the technical gaps (feed latency, corrections, residency, pull API)"),
     ("docs/architecture.md", 6, "Components, context/container/3 sequence diagrams, code organization", 85, "Review rendering; sync after any change"),
-    ("docs/data-and-events.md", 5, "Stores, schemas, access patterns, consistency, event catalog", 10, "Condense data-model.md + contracts/events.md"),
-    ("docs/operations.md", 3, "Capacity math, SLOs and measurement, failure modes, rollout, cost", 10, "Write from specs/capacity/*.py"),
-    ("docs/decisions/", None, "5 to 8 ADRs, 1 page each", 0, "Pick 5–8 of the candidates in the design log"),
+    ("docs/data-and-events.md", 5, "Stores, schemas, access patterns, consistency, event catalog", 90, "Review after O-24 answers"),
+    ("docs/operations.md", 3, "Capacity math, SLOs and measurement, failure modes, rollout, cost", 90, "Replace T1 with the benchmark when run"),
+    ("docs/decisions/", None, "5 to 8 ADRs, 1 page each", 90, "7 written; owner review; O-25 Kafka revisit"),
     ("specs/", None, "Specs and prompts for an AI agent: tasks, acceptance criteria, guardrails", 85, "Run /speckit-analyze"),
     ("ai/transcripts/", None, "Complete, unedited AI conversation exports", 0, "Export and reconcile personal data"),
     ("ai/notes.md", 1, "Where the AI was wrong, overrides, what was verified", 80, "Update at the end"),
@@ -56,14 +56,14 @@ for path, pages, asks, est, nxt in DELIVERABLES:
 
 # Brief questions: ESTIMATE of how decided (design) and how written (deliverables)
 QUESTIONS = [
-    ("Q1", "Bet placement and balance consistency", 95, 40),
-    ("Q2", "Settling a 500k-bet market", 90, 35),
-    ("Q3", "Result corrections after payout", 90, 25),
-    ("Q4", "Failures and provider outages", 85, 30),
-    ("Q5", "Proving the ledger was not tampered with", 90, 15),
-    ("Q6", "Event contract for 5 teams", 90, 40),
-    ("Q7", "What breaks first at 10x", 90, 20),
-    ("Q8", "Code organization and patterns", 95, 70),
+    ("Q1", "Bet placement and balance consistency", 100, 90),
+    ("Q2", "Settling a 500k-bet market", 95, 90),
+    ("Q3", "Result corrections after payout", 95, 85),
+    ("Q4", "Failures and provider outages", 90, 85),
+    ("Q5", "Proving the ledger was not tampered with", 95, 85),
+    ("Q6", "Event contract for 5 teams", 95, 90),
+    ("Q7", "What breaks first at 10x", 95, 90),
+    ("Q8", "Code organization and patterns", 95, 85),
     ("Q9", "What we chose not to build", 40, 5),
 ]
 questions = [{"question": q, "topic": t, "design_pct": d, "written_pct": w} for q, t, d, w in QUESTIONS]
