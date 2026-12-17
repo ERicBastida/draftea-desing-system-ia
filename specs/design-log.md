@@ -409,3 +409,97 @@ undersized writer (backlog), lock waits from one user firing many bets at once.
 - Outcomes: WON/LOST/VOID only; dead heat and partial outcomes out of scope.
 - Event recovery: no retention beyond delivery retries; on-demand backfill regenerates events from history with identical event ids (FR-037). AI note: event ids must be deterministic (derived from the movement/state change), not random.
 - Responsible gambling: fully out of scope, enforced upstream (owner). Goes to assumptions.md with the regulatory question for Draftea.
+
+### O-18 Monthly infrastructure cost — first estimate (2026-12-16)
+Model: `specs/capacity/infra_cost.py` (us-east-1, every price tagged [3P] / [AWS-list] /
+[ASSUMPTION]). Scope: infra only (owner). Team cost excluded.
+
+| | On-demand | Committed (DB 1yr RI + 30% savings plan on compute/cache) |
+|---|---|---|
+| **Total / month** | **~$42k** | **~$30k** |
+| Aurora compute (7 shards x writer+replica) | $29.3k (69%) | $18.5k |
+| App monolith + WebSocket (scheduled scale-up for live windows) | $3.5k | $2.4k |
+| Aurora storage (90 d hot ≈ 9.9 TB) | $2.2k | $2.2k |
+| SNS + SQS (2.4 B events/mo, batched) | $2.1k | $2.1k |
+| Observability | $1.5k | $1.5k |
+| Everything else (Redis, egress, ALB, WAF, NAT, archive, misc) | $3.8k | $3.5k |
+
+Key volume assumption: an average of 300 bets/s over the day (≈ 790 M bets/month) → ≈ $0.05 per
+1,000 bets. Live windows of 6 h/day are pre-scaled (fixtures are known ahead, D-10), because a
+60 s burst is shorter than any autoscaling reaction.
+
+Cost traps found (same volume):
+- API Gateway on every request ≈ $16.6k/mo → use the ALB.
+- WAF on every request ≈ $9.9k/mo → WAF on write/auth paths only, rate limiting in the app.
+- SQS without batching ≈ $9.5k/mo → batch receive/delete in groups of 10.
+- Balance reads are 20x the bets. Pushing the balance over the existing WebSocket on change (instead of
+  polling) would cut reads, egress and ALB cost. Candidate optimization; it changes the brief's
+  read assumption → assumptions.md.
+
+Levers on the dominant item (DB, 69%): headroom x2 → x1.5 (≈ −25% DB), 3-yr RI, confirm the
+real rows/s per writer with the benchmark (it could cut shards in half, or double them).
+Open for the plan: the compute platform (EKS vs ECS; ECS has no control-plane fee), FIFO vs
+standard + per-bettor sequence numbers for ordering (FIFO costs more and has throughput limits).
+
+### Brief Q1–Q9 coverage check (2026-12-16)
+| Q | Status | Where / gap |
+|---|---|---|
+| 1 Concurrent bets over balance | Covered | D-26, FR-004, US1 sc.2 |
+| 2 Client timeout + retry | Covered | FR-003, US1 sc.3 (retry while PENDING returns the same reference + current state) |
+| 3 Settle 500k: how, how long, crash halfway | Mostly | D-26 (set-based per shard), FR-018. Estimate: 3.4 M rows → ~10 s idle, ~15 s during a 12k/s burst (7 shards x 50k rows/s, UNVERIFIED) + barrier ≤ ~2 s. Gap O-19: where chunk progress is stored and how a resume finds it |
+| 4 Duplicate / out-of-order / correction | Covered | D-04, D-21, FR-016, FR-020 |
+| 5 Source of truth, rebuild, prove | Partial | D-09, FR-028. Gap O-20: tamper-EVIDENCE. Grants and triggers stop the app, not a DBA. Candidate: a per-shard hash chain plus periodic anchoring to S3 Object Lock |
+| 6 Events: guarantees, ordering, schema evolution | Partial | FR-023..026, FR-037. Gap O-21: schema format + registry, ordering mechanism (FIFO vs per-bettor sequence numbers), deterministic event ids |
+| 7 What breaks first at 10x | Stale | The answer predates sharding (D-18). Gap O-22: redo it for the sharded design (writers/resharding, 2.4 M reads/s on the cache, 4 M WebSocket connections, SNS/SQS throughput, hot single user) |
+| 8 Code organization + patterns used/rejected | Partial | D-13 (hexagonal modular monolith). Gap O-23: module map + a pattern list (used: outbox, idempotency keys, double-entry ledger, set-based batch, reconciler. Rejected: microservices, saga, event sourcing as the store, CQRS read store, Limitless) |
+| 9 What we chose not to build/solve | Scattered | Gap O-24: consolidate (parlays, dead heat, responsible gambling, bonus rules, odds calc, multi-currency FX, Limitless, DynamoDB, ...) into README/assumptions |
+
+### O-22 What breaks first at 10x — sharded design (2026-12-16)
+Ordered by when each one breaks (with the current sizing):
+1. **SNS publish quota — breaks at ~1x, not 10x.** AWS: 30,000 messages/s per account in us-east-1,
+   shared by Publish and PublishBatch and by standard and FIFO topics (soft limit). Our 1x burst:
+   12k bets/s x ~2 events + ~7.9k settled/s ≈ 32k msg/s. At 10x ≈ 320k msg/s. FIFO is worse:
+   3,000 msg/s per topic, 300 per message group → FIFO is ruled out, so ordering = per-bettor
+   sequence numbers on standard topics (resolves part of O-21).
+   Options: raise the quota (soft); coalesce events (one event per batch per bettor); move
+   downstream to a partitioned log (Kinesis Data Streams / MSK) with partition key = bettor, which
+   also gives native per-key ordering and replay. → decision pending.
+2. **Cache hot key** for a viral market (market state/odds read on every intent): 12k/s at 1x on a
+   single key is fine. At 10x, 120k/s on ONE key = a single cache shard. Mitigation: an in-process
+   cache of market state/odds in every app instance, pushed from ingestion (no network hop).
+3. **Connection fan-in to the shards.** Every app instance talks to every shard. At 10x: ~140 app
+   instances x pool 20 ≈ 2,800 connections per shard writer → Postgres memory/connection limits.
+   Mitigation: a pooler per shard (RDS Proxy / PgBouncer) and bucket-affine workers for async
+   acceptance and settlement.
+4. **DB writers beyond the x2 headroom.** By design capacity grows by adding shards (bucket
+   moves), but moving live buckets has lead time and operational risk → capacity plan: trigger
+   resharding at 50% sustained utilization, never during live windows; rehearse in staging.
+5. **Horizontal with cost only:** app fleet, WebSocket (4M connections ≈ 80 nodes), ALB, cache for
+   balances (2.4M reads/s ≈ 24+ shards). Constant regardless of load: per-bettor contention (the
+   rate limit caps it at 10/s).
+
+### O-25 Downstream event transport alternatives — comparison only, NOT a change (owner, 2026-12-16)
+Owner: keep SNS/SQS as the working assumption. Compare alternatives and their cost (reducing event
+types, Kafka for replay). Inputs: ~1 KB events, 900/s average, 32k/s burst, 320k/s at 10x,
+5 consumers, ~2.4 TB/month ingested.
+
+| Option | 1x month | 10x month | Burst 32k/s | Replay | Ops cost (constitution IV) |
+|---|---|---|---|---|---|
+| A. SNS+SQS as is | ~$2.1k | ~$21k | Over the 30k/s quota → quota increase needed | No (FR-037 backfill) | Lowest |
+| A'. SNS+SQS + fewer/coalesced events (~½ messages) | ~$1.1k | ~$11k | ~16k/s fits at 1x; 10x still over | No | Low. Consumers lose granularity; contract changes |
+| B. Kinesis Data Streams (provisioned, per-bettor partition key) | ~$1.5–2.5k (32–80 shards, 7 d retention, fan-out) | ~$10–20k | Fits (shards sized for the burst) | Yes: 24 h–365 d retention | Medium: shard sizing/resharding, consumer checkpoints |
+| C. MSK Kafka (3 brokers m7g.xlarge, RF3, 7 d) | ~$1.1k | ~$12k (≈9 x m7g.4xlarge) | Fits if brokers are sized for the burst (throughput per broker UNVERIFIED) | Yes: configurable retention, tiered storage | Highest: partitions, rebalancing, upgrades, lag |
+
+Prices: MSK kafka.m7g.large $0.204/h and storage $0.10/GB-mo [3P + AWS localized pages];
+Kinesis $0.015/shard-h, $0.014/M PUT units, extended retention $0.02/shard-h, enhanced fan-out
+$0.015/consumer-shard-h + $0.013/GB [AWS-list, NOT re-verified]. Broker/shard throughput per
+unit = UNVERIFIED.
+
+Reading: per-capacity pricing (Kinesis/MSK) beats per-message pricing (SNS+SQS) at this volume,
+and both give replay (which would make FR-037 backfill the >7-day fallback instead of the only
+path). Reducing event types buys a 2x margin at 1x but does not solve 10x, and it shifts cost onto
+consumers. Decision pending → ADR candidate "downstream event transport".
+- O-25 status (owner, 2026-12-16): kept OPEN as an ADR candidate "Downstream event transport".
+  Working assumption = SNS/SQS with standard topics and per-bettor sequence numbers. Known risk: the
+  burst already exceeds the 30k msg/s default quota → listed among the 3 biggest risks until the
+  ADR is decided.
