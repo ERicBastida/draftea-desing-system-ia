@@ -1,28 +1,33 @@
 #	Tipo	Qué NO construimos / NO resolvemos	Qué elegimos en su lugar	Por qué (tu respuesta)	Costo de no tenerlo	Disparador para revisarlo
 1	No construido	Microservicios (diseño híbrido v0)	Monolito modular hexagonal			
 2	No construido	Kafka / MSK hoy	SNS + SQS standard (listo para migrar, O-25)			
-3	No construido	Otra nube (GCP, Azure) o multi-cloud	AWS			
-4	No construido	DB distribuida (Aurora Limitless, CockroachDB, Spanner, YugabyteDB)	Aurora PostgreSQL con sharding en la app (8 shards, 1.024 buckets)			
-5	No construido	DynamoDB	PostgreSQL para todo			
-6	No construido	Event sourcing como store principal	Ledger de doble entrada inmutable			
-7	No construido	Saga / orquestador (Temporal, Step Functions)	Transacción ACID local + módulo propio de tareas durables			
-8	No construido	Base de lectura separada (CQRS completo)	Proyecciones en el shard + caché versionada			
-9	No construido	Colocación síncrona en un solo paso	Dos fases: intención síncrona + aceptación asíncrona			
-10	No construido	Saldo autoritativo o locks distribuidos en Redis	UPDATE condicional en Postgres; Redis solo como caché			
-11	No construido	gRPC / llamadas de red entre módulos	Llamadas en proceso a través de puertos			
-12	No construido	SNS/SQS FIFO	Topics standard + secuencia por stream			
-13	No construido	Entrega exactly-once	At-least-once + consumidores idempotentes + ids deterministas			
-14	No construido	Orden total de eventos por mercado	Orden por stream y por versión de resultado			
-15	No construido	Schema registry gestionado (Confluent, Glue)	Registro en Git + chequeo de compatibilidad en CI			
-16	No construido	Hash chain por asiento / QLDB	Copia WORM (S3 Object Lock) + sello NOM-151 diario			
-17	No construido	Outbox con cursor + tabla de fallidos	Estado por fila (D-35)			
-18	No construido	API Gateway y WAF sobre todo el tráfico	ALB + WAF solo en endpoints de escritura y autenticación			
-19	No construido	Lambda / ECS como cómputo	EKS (contenedores en Kubernetes) — confirmar			
-20	No construido	Aurora Serverless v2	Instancias provisionadas r8g.4xlarge			
-21	No construido	Lenguajes JVM (Java/Kotlin) u otros	Go			
-22	No construido	Conciliación automática que mueve plata	El conciliador solo alerta cuando hay plata en juego			
-23	No construido	Resharding automático	Movimiento de buckets como tarea durable, disparado a mano			
-24	No resuelto (riesgo)	DR en otra región (no hay 2.ª región de AWS en México)	Multi-AZ (3 zonas) + backups WORM			
-25	No resuelto (riesgo)	Hot key de caché en un mercado viral a 10x	(a definir)			
-26	No resuelto (riesgo)	Filas/s reales por escritor sin benchmark propio	Supuesto de 50k filas/s con margen 2x			
-27	No resuelto (riesgo)	Cuota de 30k msg/s de SNS ya superada a 1x	Pedir aumento de cuota / O-25			
+3	No construido	Otra nube (GCP, Azure) o multi-cloud	AWS (región México)			
+4	No construido	Sharding activo desde el día 1 (8 shards)	1 cluster con ruteo listo para shardear (1.024 buckets)			
+5	No construido	Una sola escritora vertical en la instancia más grande	r8g.16xlarge + aligerar escrituras + split por disparador			
+6	No construido	Base o hardware dedicado por evento especial	Misma base; load shedding para lo que exceda			
+7	No construido	Margen 2x de capacidad pagado 24/7	Load shedding + el settlement cede capacidad en las ráfagas			
+8	No construido	DB distribuida (Aurora Limitless, CockroachDB, Spanner, YugabyteDB)	Aurora PostgreSQL provisionado			
+9	No construido	DynamoDB	PostgreSQL para todo			
+10	No construido	Event sourcing como store principal	Ledger de doble entrada inmutable			
+11	No construido	Saga / orquestador (Temporal, Step Functions)	Transacción ACID local + módulo propio de tareas durables			
+12	No construido	Base de lectura separada (CQRS completo)	Proyecciones + caché versionada			
+13	No construido	Colocación síncrona en un solo paso	Dos fases: intención síncrona + aceptación asíncrona			
+14	No construido	Saldo autoritativo o locks distribuidos en Redis	UPDATE condicional en Postgres; Redis solo como caché			
+15	No construido	gRPC / llamadas de red entre módulos	Llamadas en proceso a través de puertos			
+16	No construido	SNS/SQS FIFO	Topics standard + secuencia por stream			
+17	No construido	Entrega exactly-once	At-least-once + consumidores idempotentes + ids deterministas			
+18	No construido	Orden total de eventos por mercado	Orden por stream y por versión de resultado			
+19	No construido	Schema registry gestionado (Confluent, Glue)	Registro en Git + chequeo de compatibilidad en CI			
+20	No construido	Hash chain por asiento / QLDB	Copia WORM (S3 Object Lock) + sello NOM-151 diario			
+21	No construido	Outbox con cursor + tabla de fallidos	Estado por fila (D-35)			
+22	No construido	API Gateway y WAF sobre todo el tráfico	ALB + WAF solo en endpoints de escritura y autenticación			
+23	No construido	Lambda / ECS como cómputo	EKS (contenedores en Kubernetes) — confirmar			
+24	No construido	Aurora Serverless v2	Instancia provisionada r8g.16xlarge			
+25	No construido	Lenguajes JVM (Java/Kotlin) u otros	Go			
+26	No construido	Conciliación automática que mueve plata	El conciliador solo alerta cuando hay plata en juego			
+27	No construido	Split de shards automático	Split por disparador, como tarea durable iniciada a mano			
+28	No resuelto (riesgo)	DR en otra región (no hay 2.ª región de AWS en México)	Multi-AZ (3 zonas) + backups WORM			
+29	No resuelto (riesgo)	Capacidad real de la escritora única (sin benchmark)	Supuesto de 140k filas/s (T1)			
+30	No resuelto (riesgo)	SLO de settlement si un resultado coincide con una ráfaga	El settlement cede capacidad; el SLO puede correrse			
+31	No resuelto (riesgo)	Hot key de caché en un mercado viral a 10x	(a definir)			
+32	No resuelto (riesgo)	Cuota de 30k msg/s de SNS ya superada a 1x	Pedir aumento de cuota / O-25			

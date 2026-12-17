@@ -20,3 +20,4 @@ rule is relaxed only after Draftea confirms it or after benchmarking how other p
 | B7 | Abuse limits | 10 intents/s per user and a max stake per market (configurable) | What limits does risk management require? |
 | B8 | Responsible gambling | Out of scope (no self-exclusion or deposit limits) | Does Mexican regulation require them in this system? |
 | B9 | Currency | MXN only; currencies table ready for more | Any multi-currency plans? |
+| T1 | Single-writer capacity (no benchmark yet) | One r8g.16xlarge writer sustains **140k row writes/s**. With the leaner write path: normal peak ~32k rows/s (23%, 4.4x room), goal burst ~96k (69%), burst + 500k settlement ~150k → settlement yields to placement. Replaced by our own benchmark | — (validated by us, not Draftea) |

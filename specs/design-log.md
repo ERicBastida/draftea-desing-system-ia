@@ -832,3 +832,6 @@ headroom < 1.5x) → ~$17.6k OD / $11.1k committed (saves ~$17.6k / ~$11.1k per 
   - UX copy, conservative (D-36): avoid "limited spots" scarcity wording, which can read as
     pressure to bet (a responsible-gambling/regulatory concern). Prefer "High demand, try again in a
     few seconds" with a countdown from Retry-After. → product/legal to confirm.
+- T1 assumption (owner, 2026-12-17): r8g.16xlarge writer = 140k rows/s, leaving room for normal
+  activity (peak 23% with the lean path). Recorded in docs/assumptions.md. O-24 template
+  regenerated after D-37/D-38 (32 rows).
