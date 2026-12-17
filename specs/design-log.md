@@ -737,6 +737,17 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
   - The table is partitioned by time. Old partitions are dropped after retention (events are
     already in WORM/consumers), so there is no DELETE and no long vacuum backlog.
   - Autovacuum tuned per partition.
+- ADR rationale, cursor + failures rejected (analysis 2026-12-17):
+  - What the cursor would give: -1 shard (back to 7 at 6.96/7, no margin; ~$4.4k OD / $2.8k
+    committed in Mexico, 7–9% of the total), ~9 MB/s less WAL at the burst, an insert-only table
+    (no dead tuples), no contention between producers and the relay, trivial replay.
+  - Why rejected: COMMIT ORDER ≠ ID ORDER. Tx A takes id 100, tx B id 101, B commits first; the
+    relay advances the cursor past 101; A commits later → event 100 is never published, SILENTLY.
+    Mitigations: a safety lag (reduces, does not eliminate, adds latency) or CDC/logical replication
+    (commit order by LSN, but one more component). Per-row state is correct by construction
+    ("pending", not "greater than X") and answers "was X published?" with a column (support/audit).
+  - Losing an event silently in a money system is worse than paying one shard.
+  - Future path (DB-cost deep dive): CDC on the outbox, not an id cursor.
 - TODO: add the outbox UPDATEs to `specs/capacity/write_path.py` and re-check the 2x headroom of
   the 7 shards (principle V).
 
