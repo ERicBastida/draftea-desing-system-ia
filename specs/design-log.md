@@ -623,3 +623,22 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
   transport-neutral envelope; the partition key is already the bettor (maps to a Kafka key); avoid
   SNS-only features in the contract (per-team routing through filter policies must map to
   topics/streams, so that Kafka consumers can do the same).
+
+### O-23 Code organization — patterns considered and REJECTED (owner's rationale, 2026-12-17)
+- **Hybrid (wallet modular monolith + bet/settlement microservices)** — the starting design (v0).
+  Rejected because a bet can only become ACCEPTED after the balance was checked and held, and the
+  whole placement must be one ACID transaction (concurrency safety + rollback on error). The
+  SNS/SQS hops between services also stretched the latency budget.
+  AI precision for the defense: the latency argument applies to placement (time-to-decision,
+  D-26: p99 < 1 s; intent ack < 400 ms). Settlement has its own 60 s / 5 min SLO.
+- **Event sourcing** — first considered to rebuild/replay an account's current state. The
+  double-entry ledger already gives that (balance = Σ postings, rebuildable and provable) without
+  extra event-store infrastructure or projections.
+- **Saga** — first considered for compensations. It targets distributed systems without a shared
+  rollback. Once everything is a monolith on one ACID store per user, local transactions plus
+  compensating ledger entries (D-21) cover it.
+- **Aurora Limitless** — rejected: money requires a proven, trusted technology. Supporting facts
+  (O-17): no triggers (ledger invariants), no Blue/Green, needs AWS above 6,144 ACU.
+  FLAG (owner): deep dive pending, because the DB is ~69% of the budget (O-18).
+- **DynamoDB** — rejected: with everything in the monolith, another DB type adds nothing (D-14).
+- Still to state: CQRS with a separate read store (candidate for the rejected list).
