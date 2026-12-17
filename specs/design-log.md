@@ -696,3 +696,32 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
   client detect a stale value. It does not make the cache strongly consistent (D-06).
 - **Durable tasks.** Process info as state: status, attempts, lease time, access token (fence).
 - **CQRS-lite** (see above). **Transactional outbox:** owner's rationale PENDING.
+
+### O-23 — Transactional outbox (owner, 2026-12-17)
+- The business change and the intent to publish its events are persisted atomically in the same
+  transaction. An independent relay reads pending events and publishes them. Events keep a state
+  to manage retries and failed publications. Delivery is at-least-once → consumers idempotent.
+- AI precisions:
+  - Relay = a durable task per shard (D-32 lease + fence): one active relay per shard, which also
+    preserves the per-stream sequence order on publication.
+  - A poison event must not block its stream forever: after N attempts → FAILED + alert + park, and
+    the stream continues (the consumer sees a sequence gap and can request the backfill, FR-037).
+  - COST WARNING (principle V): marking every row PUBLISHED is one extra UPDATE per event. At the
+    burst (~32k events/s) that doubles the outbox writes and bloats Postgres (dead tuples, vacuum).
+    Alternative: the relay keeps a cursor (high-water mark of sequence per shard) in its durable-task
+    state. Only failures get a row in an `outbox_failed` table. The outbox table is partitioned by
+    time and old partitions are DROPPED (no DELETE). Option B: CDC/logical replication reading the
+    outbox. → owner to decide (O-26).
+- O-26 OPEN: outbox state per row vs cursor + failures table.
+
+### D-34 Language: Go — DECIDED (owner, 2026-12-17)
+- Reasons: the owner's experience (shorter learning curve, faster delivery), goroutines and
+  channels as simple, efficient concurrency tools (settlement, event processing, background tasks).
+- AI precisions:
+  - Concurrency is bounded by the DB, not by goroutines → bounded worker pools
+    (errgroup.SetLimit / semaphores) sized to the shard's connection pool. `context` deadlines tied
+    to the lease, so that a worker that loses its lease stops (D-32).
+  - Module boundaries in Go: `internal/` packages per module + a dependency linter in CI
+    (depguard or go-arch-lint) → enforces O-23.
+  - Money as int64 minor units (matches BIGINT, D-24). Floats are banned (lint rule).
+  - "The team moves faster" assumes the team knows Go → state it as an assumption (ramp-up plan if not).
