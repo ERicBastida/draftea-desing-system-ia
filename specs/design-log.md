@@ -765,3 +765,12 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
 - Owner's decision cost made visible: the per-row outbox state costs ≈ one shard ≈ $4.4k/mo OD,
   ~$2.8k committed (Mexico). Valid trade-off for operability. To revisit with the benchmark: HOT
   updates write less WAL than a full row, so the real cost may be lower.
+
+### D-36 Business-rule questions: conservative default — DECIDED (owner, 2026-12-17)
+- Brief Q9 is answered with ARCHITECTURE/technical choices, not betting-product choices.
+  Correction to the AI draft, which mixed in product items (parlays, cash-out, dead heat, bonus rules).
+- For any business rule outside the owner's domain experience: always the most conservative
+  option (reject rather than guess; e.g., singles only, WON/LOST/VOID, reject on odds drift).
+  Rationale: a technically perfect system with unfamiliar betting rules loses users. Benchmark
+  other platforms (their rules + app-store user complaints) before relaxing anything.
+- O-24 working template: `specs/o24-not-built.tsv` (27 rows), filled in by the owner one by one.
