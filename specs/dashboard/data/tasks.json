@@ -1,0 +1,722 @@
+[
+ {
+  "task": "T001",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 1,
+  "story": "—",
+  "phase": "Setup",
+  "title": "Create the Go module and skeleton",
+  "done": 0
+ },
+ {
+  "task": "T002",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 2,
+  "story": "—",
+  "phase": "Setup",
+  "title": "Local topology",
+  "done": 0
+ },
+ {
+  "task": "T003",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 3,
+  "story": "—",
+  "phase": "Setup",
+  "title": "CI",
+  "done": 0
+ },
+ {
+  "task": "T004",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 4,
+  "story": "—",
+  "phase": "Setup",
+  "title": "Dev environment",
+  "done": 0
+ },
+ {
+  "task": "T005",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 5,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Migrations framework (goose) applied to every shard and the coordination store",
+  "done": 0
+ },
+ {
+  "task": "T006",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 6,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Shard router",
+  "done": 0
+ },
+ {
+  "task": "T007",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 7,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Unit of work",
+  "done": 0
+ },
+ {
+  "task": "T008",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 8,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Idempotency middleware and store",
+  "done": 0
+ },
+ {
+  "task": "T009",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 9,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Observability",
+  "done": 0
+ },
+ {
+  "task": "T010",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 10,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Durable tasks",
+  "done": 0
+ },
+ {
+  "task": "T011",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 11,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Outbox writer",
+  "done": 0
+ },
+ {
+  "task": "T012",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 12,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Publisher port + SNS adapter + relay",
+  "done": 0
+ },
+ {
+  "task": "T013",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 13,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Schema registry folder and CI compatibility check",
+  "done": 0
+ },
+ {
+  "task": "T014",
+  "chain": "w1",
+  "owner": "W1",
+  "stack_pos": 1,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Ledger schema",
+  "done": 0
+ },
+ {
+  "task": "T015",
+  "chain": "w1",
+  "owner": "W1",
+  "stack_pos": 2,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Ledger domain",
+  "done": 0
+ },
+ {
+  "task": "T016",
+  "chain": "w1",
+  "owner": "W1",
+  "stack_pos": 3,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Contract: `ledger.Poster` port",
+  "done": 0
+ },
+ {
+  "task": "T017",
+  "chain": "w1",
+  "owner": "W1",
+  "stack_pos": 4,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Postgres adapter for `ledger.Poster`",
+  "done": 0
+ },
+ {
+  "task": "T018",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 1,
+  "story": "—",
+  "phase": "Foundational",
+  "title": "Contract + schema: markets",
+  "done": 0
+ },
+ {
+  "task": "T019",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 2,
+  "story": "US1",
+  "phase": "User Story 1",
+  "title": "Odds and market ingestion",
+  "done": 0
+ },
+ {
+  "task": "T020",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 3,
+  "story": "US1",
+  "phase": "User Story 1",
+  "title": "Bets schema and placement state machine",
+  "done": 0
+ },
+ {
+  "task": "T021",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 4,
+  "story": "US1",
+  "phase": "User Story 1",
+  "title": "`POST /v1/bets` intake",
+  "done": 0
+ },
+ {
+  "task": "T022",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 1,
+  "story": "US1",
+  "phase": "User Story 1",
+  "title": "Stake split, real first then bonus (FR-032),",
+  "done": 0
+ },
+ {
+  "task": "T023",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 5,
+  "story": "US1",
+  "phase": "User Story 1",
+  "title": "Acceptance worker",
+  "done": 0
+ },
+ {
+  "task": "T024",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 6,
+  "story": "US1",
+  "phase": "User Story 1",
+  "title": "Decision push",
+  "done": 0
+ },
+ {
+  "task": "T025",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 14,
+  "story": "US1",
+  "phase": "User Story 1",
+  "title": "Admission control and load shedding (FR-038, D-38)",
+  "done": 0
+ },
+ {
+  "task": "T026",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 7,
+  "story": "US1",
+  "phase": "User Story 1",
+  "title": "E2E `src/test/e2e/us1_placement/`: all 6 acceptance scenarios of US1, plus shedding under ",
+  "done": 0
+ },
+ {
+  "task": "T027",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 1,
+  "story": "US2",
+  "phase": "User Story 2",
+  "title": "Deposits schema and PSP webhook, persisted before processing,",
+  "done": 0
+ },
+ {
+  "task": "T028",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 2,
+  "story": "US2",
+  "phase": "User Story 2",
+  "title": "Deposit crediting",
+  "done": 0
+ },
+ {
+  "task": "T029",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 3,
+  "story": "US2",
+  "phase": "User Story 2",
+  "title": "Deposit reconciliation as a durable task",
+  "done": 0
+ },
+ {
+  "task": "T030",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 4,
+  "story": "US2",
+  "phase": "User Story 2",
+  "title": "E2E `src/test/e2e/us2_deposits/`",
+  "done": 0
+ },
+ {
+  "task": "T031",
+  "chain": "set",
+  "owner": "SET",
+  "stack_pos": 1,
+  "story": "US3",
+  "phase": "User Story 3",
+  "title": "Results inbox and webhook",
+  "done": 0
+ },
+ {
+  "task": "T032",
+  "chain": "set",
+  "owner": "SET",
+  "stack_pos": 2,
+  "story": "US3",
+  "phase": "User Story 3",
+  "title": "Settlement runs",
+  "done": 0
+ },
+ {
+  "task": "T033",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 8,
+  "story": "US3",
+  "phase": "User Story 3",
+  "title": "Contract + implementation of `betting.Barrier`",
+  "done": 0
+ },
+ {
+  "task": "T034",
+  "chain": "w1",
+  "owner": "W1",
+  "stack_pos": 5,
+  "story": "US3",
+  "phase": "User Story 3",
+  "title": "Set-based settlement postings",
+  "done": 0
+ },
+ {
+  "task": "T035",
+  "chain": "set",
+  "owner": "SET",
+  "stack_pos": 3,
+  "story": "US3",
+  "phase": "User Story 3",
+  "title": "Chunk executor",
+  "done": 0
+ },
+ {
+  "task": "T036",
+  "chain": "set",
+  "owner": "SET",
+  "stack_pos": 4,
+  "story": "US3",
+  "phase": "User Story 3",
+  "title": "Settlement yields to placement under burst",
+  "done": 0
+ },
+ {
+  "task": "T037",
+  "chain": "set",
+  "owner": "SET",
+  "stack_pos": 5,
+  "story": "US3",
+  "phase": "User Story 3",
+  "title": "Run completion",
+  "done": 0
+ },
+ {
+  "task": "T038",
+  "chain": "set",
+  "owner": "SET",
+  "stack_pos": 6,
+  "story": "US3",
+  "phase": "User Story 3",
+  "title": "E2E `src/test/e2e/us3_settlement/`, `src/test/fault/settlement_zombie/` and `src/test/load",
+  "done": 0
+ },
+ {
+  "task": "T039",
+  "chain": "w1",
+  "owner": "W1",
+  "stack_pos": 6,
+  "story": "US4",
+  "phase": "User Story 4",
+  "title": "`Reverse`",
+  "done": 0
+ },
+ {
+  "task": "T040",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 5,
+  "story": "US4",
+  "phase": "User Story 4",
+  "title": "Debt and restriction",
+  "done": 0
+ },
+ {
+  "task": "T041",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 6,
+  "story": "US4",
+  "phase": "User Story 4",
+  "title": "Correction window",
+  "done": 0
+ },
+ {
+  "task": "T042",
+  "chain": "set",
+  "owner": "SET",
+  "stack_pos": 7,
+  "story": "US4",
+  "phase": "User Story 4",
+  "title": "Correction runs",
+  "done": 0
+ },
+ {
+  "task": "T043",
+  "chain": "set",
+  "owner": "SET",
+  "stack_pos": 8,
+  "story": "US4",
+  "phase": "User Story 4",
+  "title": "E2E `src/test/e2e/us4_corrections/`",
+  "done": 0
+ },
+ {
+  "task": "T044",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 2,
+  "story": "US5",
+  "phase": "User Story 5",
+  "title": "Redis read model",
+  "done": 0
+ },
+ {
+  "task": "T045",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 3,
+  "story": "US5",
+  "phase": "User Story 5",
+  "title": "`GET /v1/balance`",
+  "done": 0
+ },
+ {
+  "task": "T046",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 4,
+  "story": "US5",
+  "phase": "User Story 5",
+  "title": "`balance.changed` push over the WebSocket",
+  "done": 0
+ },
+ {
+  "task": "T047",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 5,
+  "story": "US5",
+  "phase": "User Story 5",
+  "title": "E2E `src/test/e2e/us5_reads/` and `src/test/load/reads.js`",
+  "done": 0
+ },
+ {
+  "task": "T048",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 7,
+  "story": "US6",
+  "phase": "User Story 6",
+  "title": "Withdrawals schema and `POST /v1/withdrawals`",
+  "done": 0
+ },
+ {
+  "task": "T049",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 8,
+  "story": "US6",
+  "phase": "User Story 6",
+  "title": "PSP payout and webhook",
+  "done": 0
+ },
+ {
+  "task": "T050",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 9,
+  "story": "US6",
+  "phase": "User Story 6",
+  "title": "Reconciliation of lost withdrawal confirmations",
+  "done": 0
+ },
+ {
+  "task": "T051",
+  "chain": "w2",
+  "owner": "W2",
+  "stack_pos": 10,
+  "story": "US6",
+  "phase": "User Story 6",
+  "title": "E2E `src/test/e2e/us6_withdrawals/`",
+  "done": 0
+ },
+ {
+  "task": "T052",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 8,
+  "story": "US7",
+  "phase": "User Story 7",
+  "title": "JSON Schemas v1 for every event in contracts/events.md,",
+  "done": 0
+ },
+ {
+  "task": "T053",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 15,
+  "story": "US7",
+  "phase": "User Story 7",
+  "title": "Consumer queues",
+  "done": 0
+ },
+ {
+  "task": "T054",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 9,
+  "story": "US7",
+  "phase": "User Story 7",
+  "title": "Backfill as a durable task plus `POST /v1/ops/backfill` (FR-037)",
+  "done": 0
+ },
+ {
+  "task": "T055",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 10,
+  "story": "US7",
+  "phase": "User Story 7",
+  "title": "E2E `src/test/e2e/us7_events/`",
+  "done": 0
+ },
+ {
+  "task": "T056",
+  "chain": "w1",
+  "owner": "W1",
+  "stack_pos": 7,
+  "story": "US8",
+  "phase": "User Story 8",
+  "title": "Invariant checker as a durable task",
+  "done": 0
+ },
+ {
+  "task": "T057",
+  "chain": "w1",
+  "owner": "W1",
+  "stack_pos": 8,
+  "story": "US8",
+  "phase": "User Story 8",
+  "title": "`GET /v1/ops/audit/{user_id}?at=`",
+  "done": 0
+ },
+ {
+  "task": "T058",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 11,
+  "story": "US8",
+  "phase": "User Story 8",
+  "title": "WORM pipeline",
+  "done": 0
+ },
+ {
+  "task": "T059",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 12,
+  "story": "US8",
+  "phase": "User Story 8",
+  "title": "Daily digest, comparison and NOM-151 seal",
+  "done": 0
+ },
+ {
+  "task": "T060",
+  "chain": "w1",
+  "owner": "W1",
+  "stack_pos": 9,
+  "story": "US8",
+  "phase": "User Story 8",
+  "title": "E2E `src/test/e2e/us8_audit/`",
+  "done": 0
+ },
+ {
+  "task": "T061",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 9,
+  "story": "US9",
+  "phase": "User Story 9",
+  "title": "Stale-feed auto-suspension and the kill switch",
+  "done": 0
+ },
+ {
+  "task": "T062",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 16,
+  "story": "US9",
+  "phase": "User Story 9",
+  "title": "Reconciler framework",
+  "done": 0
+ },
+ {
+  "task": "T063",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 10,
+  "story": "US9",
+  "phase": "User Story 9",
+  "title": "Rule: an intent stuck in PENDING is retried, then REJECTED(timeout),",
+  "done": 0
+ },
+ {
+  "task": "T064",
+  "chain": "set",
+  "owner": "SET",
+  "stack_pos": 9,
+  "story": "US9",
+  "phase": "User Story 9",
+  "title": "Rules: a missing result is pulled from the provider and injected into the inbox as `source",
+  "done": 0
+ },
+ {
+  "task": "T065",
+  "chain": "bet",
+  "owner": "BET",
+  "stack_pos": 11,
+  "story": "US9",
+  "phase": "User Story 9",
+  "title": "E2E `src/test/e2e/us9_ops/`",
+  "done": 0
+ },
+ {
+  "task": "T066",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 6,
+  "story": "—",
+  "phase": "Bonus operations",
+  "title": "Bonus accounts and `POST /v1/bonus/{grants,conversions,expirations}`",
+  "done": 0
+ },
+ {
+  "task": "T067",
+  "chain": "w3",
+  "owner": "W3",
+  "stack_pos": 7,
+  "story": "—",
+  "phase": "Bonus operations",
+  "title": "E2E `src/test/e2e/bonus/`: stake split, a bonus-funded win, void and reversal",
+  "done": 0
+ },
+ {
+  "task": "T068",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 17,
+  "story": "—",
+  "phase": "Polish and cross-cutting",
+  "title": "Write-capacity benchmark",
+  "done": 0
+ },
+ {
+  "task": "T069",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 18,
+  "story": "—",
+  "phase": "Polish and cross-cutting",
+  "title": "Bucket move (split path) as a durable task",
+  "done": 0
+ },
+ {
+  "task": "T070",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 19,
+  "story": "—",
+  "phase": "Polish and cross-cutting",
+  "title": "Alarms and runbooks",
+  "done": 0
+ },
+ {
+  "task": "T071",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 20,
+  "story": "—",
+  "phase": "Polish and cross-cutting",
+  "title": "Full staging load test",
+  "done": 0
+ },
+ {
+  "task": "T072",
+  "chain": "plt",
+  "owner": "PLT",
+  "stack_pos": 21,
+  "story": "—",
+  "phase": "Polish and cross-cutting",
+  "title": "Launch readiness: SNS quota increase in mx-central-1, RDS Proxy/ElastiCache availability c",
+  "done": 0
+ }
+]

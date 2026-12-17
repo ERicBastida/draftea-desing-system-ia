@@ -877,3 +877,6 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
   burst 64%, burst + settlement 100%. Saturation 18.9k bets/s (4.7x peak, 1.57x burst). WARN is
   reached by a 0.94x burst, SPLIT (3rd shard) by a 1.18x burst.
 - T1 updated in docs/assumptions.md. Total cost unchanged: ~$33.1k OD / $24.9k committed (Mexico).
+- 2026-12-17: progress dashboard published as a private artifact (Data type). Data built by
+  `specs/dashboard/build_data.py` (measured: words, tasks; estimated: % per deliverable/question),
+  page source in `specs/dashboard/index.html`. Re-run the script and re-upload after each session.

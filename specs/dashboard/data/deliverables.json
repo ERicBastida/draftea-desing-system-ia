@@ -1,0 +1,104 @@
+[
+ {
+  "deliverable": "README.md",
+  "brief_asks": "Design in one page: approach, 5 decisions, 3 risks, next steps",
+  "complete_pct": 5,
+  "next_step": "Write last, from the ADRs",
+  "words": 120,
+  "limit_pages": 1,
+  "limit_words": 500,
+  "pages_used": 0.2
+ },
+ {
+  "deliverable": "docs/assumptions.md",
+  "brief_asks": "Gaps, assumption taken, question for Draftea",
+  "complete_pct": 60,
+  "next_step": "Add the technical gaps (feed latency, corrections, residency, pull API)",
+  "words": 383,
+  "limit_pages": 1,
+  "limit_words": 500,
+  "pages_used": 0.8
+ },
+ {
+  "deliverable": "docs/architecture.md",
+  "brief_asks": "Components, context/container/3 sequence diagrams, code organization",
+  "complete_pct": 85,
+  "next_step": "Review rendering; sync after any change",
+  "words": 1409,
+  "limit_pages": 6,
+  "limit_words": 3000,
+  "pages_used": 2.8
+ },
+ {
+  "deliverable": "docs/data-and-events.md",
+  "brief_asks": "Stores, schemas, access patterns, consistency, event catalog",
+  "complete_pct": 10,
+  "next_step": "Condense data-model.md + contracts/events.md",
+  "words": 26,
+  "limit_pages": 5,
+  "limit_words": 2500,
+  "pages_used": 0.1
+ },
+ {
+  "deliverable": "docs/operations.md",
+  "brief_asks": "Capacity math, SLOs and measurement, failure modes, rollout, cost",
+  "complete_pct": 10,
+  "next_step": "Write from specs/capacity/*.py",
+  "words": 22,
+  "limit_pages": 3,
+  "limit_words": 1500,
+  "pages_used": 0.0
+ },
+ {
+  "deliverable": "docs/decisions/",
+  "brief_asks": "5 to 8 ADRs, 1 page each",
+  "complete_pct": 0,
+  "next_step": "Pick 5–8 of the candidates in the design log",
+  "words": 0,
+  "limit_pages": null,
+  "limit_words": null,
+  "pages_used": 0.0,
+  "count": 0
+ },
+ {
+  "deliverable": "specs/",
+  "brief_asks": "Specs and prompts for an AI agent: tasks, acceptance criteria, guardrails",
+  "complete_pct": 85,
+  "next_step": "Run /speckit-analyze",
+  "words": 24388,
+  "limit_pages": null,
+  "limit_words": null,
+  "pages_used": 48.8
+ },
+ {
+  "deliverable": "ai/transcripts/",
+  "brief_asks": "Complete, unedited AI conversation exports",
+  "complete_pct": 0,
+  "next_step": "Export and reconcile personal data",
+  "words": 0,
+  "limit_pages": null,
+  "limit_words": null,
+  "pages_used": 0.0,
+  "count": 0
+ },
+ {
+  "deliverable": "ai/notes.md",
+  "brief_asks": "Where the AI was wrong, overrides, what was verified",
+  "complete_pct": 80,
+  "next_step": "Update at the end",
+  "words": 549,
+  "limit_pages": 1,
+  "limit_words": 500,
+  "pages_used": 1.1
+ },
+ {
+  "deliverable": "src/",
+  "brief_asks": "Optional: thinnest slice that retires the riskiest part",
+  "complete_pct": 0,
+  "next_step": "Writer benchmark + balance concurrency test",
+  "words": 0,
+  "limit_pages": null,
+  "limit_words": null,
+  "pages_used": 0.0
+ }
+]
