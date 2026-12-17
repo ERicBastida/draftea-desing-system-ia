@@ -196,7 +196,7 @@
   "stack_pos": 3,
   "story": "US1",
   "phase": "User Story 1",
-  "title": "Bets schema and placement state machine",
+  "title": "Bets schema and state machines",
   "done": 0
  },
  {
@@ -206,7 +206,7 @@
   "stack_pos": 4,
   "story": "US1",
   "phase": "User Story 1",
-  "title": "`POST /v1/bets` intake",
+  "title": "`POST /v1/bets` front checks",
   "done": 0
  },
  {
@@ -226,7 +226,7 @@
   "stack_pos": 5,
   "story": "US1",
   "phase": "User Story 1",
-  "title": "Acceptance worker",
+  "title": "Placement transaction",
   "done": 0
  },
  {
@@ -236,7 +236,7 @@
   "stack_pos": 6,
   "story": "US1",
   "phase": "User Story 1",
-  "title": "Decision push",
+  "title": "Past-post voids (D-40, D-22)",
   "done": 0
  },
  {
@@ -626,7 +626,7 @@
   "stack_pos": 10,
   "story": "US9",
   "phase": "User Story 9",
-  "title": "Rule: an intent stuck in PENDING is retried, then REJECTED(timeout),",
+  "title": "Rule: a suspended market whose past-post void task did not complete is re-enqueued into th",
   "done": 0
  },
  {

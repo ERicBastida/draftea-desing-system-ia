@@ -11,7 +11,7 @@ money movement is a single local ACID transaction. Decision records: `docs/decis
 ```mermaid
 flowchart LR
     Bettor([Bettor app]) -- "place bet, read balance,<br/>deposit, withdraw" --> WS[Wallet & Bet Settlement<br/>this system]
-    WS -- "push: accepted / rejected /<br/>settled / balance" --> Bettor
+    WS -- "push: settled / voided /<br/>balance" --> Bettor
     Odds[Odds & markets<br/>providers] -- "webhooks: markets, odds,<br/>suspensions" --> WS
     Results[Results providers] -- "webhooks: results<br/>(versioned)" --> WS
     WS -- "pull API: reconcile<br/>missed results" --> Results
@@ -34,8 +34,7 @@ flowchart TB
         GW[WebSocket / SSE gateway]
     end
     subgraph App["Go modular monolith (one image, EKS)"]
-        API[API process<br/>intents, balance reads, deposits, withdrawals<br/>admission control + load shedding]
-        ACC[Acceptance workers<br/>micro-batched conditional holds]
+        API[API process<br/>placement in one tx, balance reads, deposits, withdrawals<br/>admission control + load shedding]
         SET[Settlement workers<br/>set-based chunks, lease + fencing]
         ING[Ingestion<br/>odds, markets, results inbox, PSP webhooks]
         REL[Outbox relay<br/>one per shard, durable task]
@@ -54,7 +53,6 @@ flowchart TB
     API --> PROXY --> SH
     API --> RC
     API --> CO
-    ACC --> PROXY
     SET --> PROXY
     SET --> CO
     ING --> CO
@@ -68,8 +66,7 @@ flowchart TB
 
 | Container | Owns | Scales by |
 |---|---|---|
-| API | Intent intake (sync ack), reads, deposits, withdrawals, rate limits (10 intents/s per user), load shedding | Pods (stateless) |
-| Acceptance workers | PENDING → ACCEPTED/REJECTED in micro-batches, odds tolerance ±5%, in-flight window | Bucket-affine pods |
+| API | Placement decided in one transaction (odds tolerance ±5%, conditional hold), reads, deposits, withdrawals, rate limits (10 bets/s per user), load shedding | Pods (stateless) |
 | Settlement workers | Durable tasks per (run, shard), set-based chunks of 5k | Pods, bounded by the writer |
 | Ingestion | Markets, odds, suspensions, versioned results inbox, PSP webhooks | Pods |
 | Outbox relay | Publishes outbox rows with per-row state, retries, parks poison events | One per shard |
@@ -84,37 +81,35 @@ store and writes per shard, protected by a fence row in that shard. Balance read
 Redis (versioned) and may be stale; money decisions use only the conditional `UPDATE` in the
 writer, never the read model.
 
-## Sequence: bet placement
+## Sequence: bet placement (one synchronous step, D-40)
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor B as Bettor
     participant API
+    participant RC as Redis (market state, odds)
     participant DB as User shard (writer)
-    participant ACC as Acceptance worker
     participant REL as Outbox relay
-    participant GW as WS gateway
-    B->>API: POST /bets (idempotency key, market, odds, stake)
-    API->>API: admission control (shed with 429 + Retry-After if over capacity)
-    API->>DB: INSERT bet PENDING (unique idempotency key, received_at = DB clock)
-    DB-->>API: committed
-    API-->>B: 202 PENDING (p99 < 400 ms)
-    loop every few ms, per bucket batch
-        ACC->>DB: BEGIN
-        ACC->>DB: check market OPEN or received_at ≥ N ms before suspension; odds within ±5%
-        ACC->>DB: UPDATE balances SET available = available − stake WHERE available ≥ stake
-        alt enough funds
-            ACC->>DB: journal entry + postings (AVAILABLE → HELD), bet ACCEPTED, outbox row
-        else insufficient funds / odds moved / market closed
-            ACC->>DB: bet REJECTED(reason), outbox row (no money moves)
-        end
-        ACC->>DB: COMMIT
+    B->>API: POST /bets (idempotency key, market, odds_seen, stake)
+    API->>API: admission control (shed with 429 + Retry-After if over capacity), rate limit
+    API->>RC: market OPEN? current odds within ±5%?
+    API->>DB: BEGIN (statement timeout 2 s)
+    API->>DB: UPDATE balances SET available = available − stake WHERE available ≥ stake
+    alt enough funds and market/odds OK
+        API->>DB: INSERT bet ACCEPTED, journal entry + postings (AVAILABLE → HELD), outbox row
+    else insufficient funds / odds moved / market closed
+        API->>DB: INSERT bet REJECTED(reason), outbox row (no money moves)
     end
+    API->>DB: COMMIT (unique idempotency key: a retry returns the original outcome)
+    API-->>B: 201 ACCEPTED or 422 REJECTED (p99 < 400 ms)
     REL->>DB: read PENDING outbox rows, publish, mark PUBLISHED (batched)
-    REL-->>GW: bet.accepted / bet.rejected
-    GW-->>B: push decision (p99 < 1 s, < 2 s in a burst)
 ```
+
+The bettor gets the decision in the response: there is no pending state. The market check reads
+the cache, so a bet can be accepted just before a suspension reaches us. When the suspension
+arrives, bets on that market accepted less than the in-flight window (~1 s) earlier are VOIDED as
+past-post and their stake is released (conservative rule, D-40).
 
 A retried request with the same idempotency key returns the original bet. Two concurrent bets
 cannot both spend the same balance: the conditional `UPDATE` serializes them on the balance row
@@ -135,8 +130,8 @@ sequenceDiagram
     ING->>CO: INSERT into results inbox (unique market+version) → 200
     ING->>CO: version newer? market RESOLVED(vN), fence older run, create run(vN)
     Note over CO: one active run per market (unique constraint)
-    ING->>DB: suspend admission; wait the in-flight window (~1 s)
-    W->>DB: barrier: no PENDING intents left for the market
+    ING->>DB: market closed; void past-post bets (accepted < N ms before close)
+    W->>DB: barrier: void sweep done and closed_at + 2 s elapsed (no placement tx in flight)
     W->>CO: create one task per shard; acquire lease (token t)
     W->>DB: bump settlement_fence(run) to t
     loop chunks of 5k bets, WHERE settled_version < vN
@@ -182,11 +177,11 @@ one), and a lost result (the reconciler pulls it and injects it as a late webhoo
 ## Code organization
 
 ```
-cmd/            api, acceptance, settlement, ingestion, relay, reconciler   (one binary per process type)
+cmd/            api, settlement, ingestion, relay, reconciler               (one binary per process type)
 internal/
   ledger/       accounts, journal entries, postings, balance projection, invariants
   wallet/       deposits, withdrawals, holds, debt, bonus split
-  betting/      intents, acceptance, odds tolerance, limits
+  betting/      placement, odds tolerance, limits, past-post voids
   markets/      catalog, odds cache, suspensions, results inbox
   settlement/   runs, set-based chunks, corrections
   events/       outbox, envelope (CloudEvents), schemas, publisher port

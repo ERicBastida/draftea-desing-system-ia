@@ -9,10 +9,10 @@ WRITER_ROWS = 170_000          # D-39: 2 shards x r8g.8xlarge (85k each); was 1 
 WARN, SPLIT, SHED = 0.60, 0.75, 0.90   # alarm levels as a share of WRITER_ROWS
 
 # --- Lean write path (D-37) ----------------------------------------------------
-# Placement: tx1 intent = bets insert (1; bet_history row dropped)
-#            tx2 accept = 2 balance updates + entry + 2 postings + bets update + outbox insert (7)
-#            + outbox status update (D-35) (1)                                       = 9 rows/bet
-PLACE_ROWS = 1 + 7 + 1
+# Placement, ONE transaction (D-40): bets insert ACCEPTED (1) + 2 balance updates + entry
+#            + 2 postings + outbox insert (6) + outbox status update (D-35) (1)      = 8 rows/bet
+#            (two-phase D-01 was 9: the PENDING insert followed by an update)
+PLACE_ROWS = 1 + 6 + 1
 # Settlement per bet: win 8 / loss 6 (+1 outbox status), WIN_RATIO 0.4 → 7.8 (as write_path.py)
 SETTLE_ROWS = 0.4 * 8 + 0.6 * 6 + 1
 SETTLE_BETS = 500_000 * 0.95 / 60          # one big market at full settlement speed

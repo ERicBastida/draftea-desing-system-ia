@@ -10,7 +10,7 @@ Status legend: **DECIDED** (owner decided) · **PROPOSED** (AI proposal, owner h
 
 ## Decisions
 
-### D-01 Two-phase bet placement: sync intent, async acceptance — DECIDED
+### D-01 Two-phase bet placement: sync intent, async acceptance — SUPERSEDED by D-40 (owner, 2026-12-17)
 - Sync path (Bet Service): receive the bet intent with an idempotency key, persist it, and return
   immediately. Minimal validation only, to keep the experience immediate and avoid collapse from
   sequential service-by-service validation during bursts.
@@ -331,7 +331,7 @@ undersized writer (backlog), lock waits from one user firing many bets at once.
 - Considered and rejected: negative balance (breaks the ≥ 0 invariant), house absorbs below a
   threshold (direct cost and abuse vector).
 
-### D-22 In-flight intents: accept only if received ≥ N ms before suspension, plus a settlement barrier — DECIDED (resolves O-12)
+### D-22 In-flight intents: accept only if received ≥ N ms before suspension, plus a settlement barrier — AMENDED by D-40 (rule kept, applied as a void after the fact)
 - At acceptance: if the market is not OPEN, accept only intents whose received_at is at least N ms
   earlier than the market's suspended_at. Otherwise REJECTED(market_closed). No money moves.
 - N is calibrated against the odds/results feed latency (the gap between the real-world event and
@@ -896,6 +896,29 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
   reading of the brief (the DECISION within 400 ms) at every level up to load shedding.
 - Cost of B vs A (same 2 × r8g.8xlarge at 1x, so no direct saving today): lean rows 9 → 8 per
   bet; burst + settlement 100% → 93% of capacity; saturation 18.9k → 21.3k bets/s (+12%);
-  10x needs ~10 shards instead of 11 (~$176k vs ~$194k/mo on-demand, rough). Also removes the
+  10x: CORRECTION after re-running ten_x.py with 8 rows — both need 9 shards of 16xl (~$159k/mo OD);
+  the earlier "11 → 10 shards, ~$18k saved" was a back-of-envelope error. The 10x saving is margin
+  (burst + settlement 1.02M vs 1.14M rows/s), not a shard. Also removes the
   acceptance worker pods and the PENDING sweeper. B costs more commits/s (one per bet, not
   batched): CPU impact unmeasured, part of the T068 benchmark.
+
+### D-40 One-step synchronous placement — DECIDED (owner, 2026-12-17; resolves O-28, supersedes D-01, amends D-22)
+- POST /v1/bets runs ONE transaction on the user's shard: rate/limit checks, market state and odds
+  tolerance (cache), conditional hold (`UPDATE … WHERE available >= stake`), bet INSERT already
+  ACCEPTED, journal entry + postings, outbox row. Response: `201 ACCEPTED` or `422/409 REJECTED`
+  with a reason. Idempotency key unique per user: a retry returns the original outcome.
+- Owner rationale: this is why we moved to the monolith — the bet is accepted only after the
+  balance is checked, all in one ACID transaction, within 400 ms.
+- Removed: PENDING state, acceptance workers, micro-batching, decision push as a separate step,
+  PENDING sweeper. Lean rows per bet 9 → 8. Commits are one per bet (CPU impact → T068).
+- In-flight window (D-22) under sync: the decision happens before the suspension can be known.
+  Conservative rule (D-36): when a suspension arrives, bets on that market ACCEPTED less than N ms
+  before `suspended_at` are VOIDED (stake released in full, no win, `bet.voided` event, reason
+  `past_post`). Same money outcome as D-22's rejection; the bettor sees "accepted" then "voided".
+  Considered: a bet delay of N ms before answering (breaks the 400 ms SLO with N ≈ 1 s); keeping
+  them (past-posting exposure). → question for Draftea (B10).
+- Settlement barrier becomes: start a market's settlement only after (a) the past-post void sweep
+  for it finished and (b) `closed_at + max placement tx time` (statement timeout 2 s) has elapsed,
+  so no placement transaction that read the market as OPEN is still in flight.
+- SLOs: decision p99 < 400 ms (model: 88 ms normal, 133 ms burst, 350 ms at SHED 90%); the
+  separate decision SLO of D-26 collapses into it. Load shedding at 90% is what keeps the SLO.

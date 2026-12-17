@@ -9,7 +9,7 @@
 **Input**: User description: "Wallet and bet settlement core for Draftea, built on the owner's base
 design (docs/diagrams/draftea-design-v0.excalidraw) and the 26 decisions recorded in
 specs/design-log.md. Scope: wallet (deposits, withdrawals, balance reads), two-phase bet placement
-(sync intent, async acceptance), settlement with versioned results and corrections, events for
+(sync intent, async acceptance) [superseded by D-40: one-step synchronous placement], settlement with versioned results and corrections, events for
 downstream teams, and a regulator-grade audit trail."
 
 > Decision references (D-xx) point to `specs/design-log.md`, where the rationale, the options
@@ -29,7 +29,7 @@ downstream teams, and a regulator-grade audit trail."
   A: Yes. Real money is consumed first, then bonus. Winnings and refunds return to each source in
   proportion to its share of the stake. Bonus rules (rollover, conversion, expiry) belong to the
   bonus team. The wallet only executes grant, convert and expire.
-- Q: Are there per-bettor limits on placement? → A: Yes, both configurable: a per-bettor intent
+- Q: Are there per-bettor limits on placement? → A: Yes, both configurable: a per-bettor placement
   rate limit (initially 10 per second) and a maximum stake per market, set by the risk team. Any
   excess is refused at intake without moving money.
 - Q: Does a bettor need approved KYC to withdraw? → A: Yes. KYC status is checked when the
@@ -47,40 +47,40 @@ downstream teams, and a regulator-grade audit trail."
 
 ### User Story 1 - Place a bet with an instant answer and guaranteed funds (Priority: P1)
 
-A bettor picks a selection at the displayed odds and stakes an amount. The platform acknowledges
-the bet intent immediately, without waiting for every check. It then confirms (ACCEPTED) or
-declines (REJECTED, with a reason) within about a second. Once a bet is ACCEPTED, its stake is
-reserved and can no longer be spent elsewhere. A bettor can never spend the same money twice,
-however fast they bet. (D-01, D-08, D-26)
+A bettor picks a selection at the displayed odds and stakes an amount. The platform answers in
+the same request: the bet is either ACCEPTED or REJECTED (with a reason), in under 400 ms. Once a
+bet is ACCEPTED, its stake is reserved and can no longer be spent elsewhere. A bettor can never
+spend the same money twice, however fast they bet. (D-40, D-08, D-26)
 
 **Why this priority**: Bet placement is the revenue path and the source of the hardest burst
 (12,000 per second after a goal). Placement and the money guarantee are inseparable: without them
 nothing else matters.
 
 **Independent Test**: Seed a funded account and an open market, then fire concurrent and repeated
-placement requests. Verify the acknowledgement times, the final decisions, the reserved amounts
+placement requests. Verify the response times, the decisions, the reserved amounts
 and that the spendable balance never goes below zero.
 
 **Acceptance Scenarios**:
 
 1. **Given** a bettor with 100 available and an open market, **When** they place a 40 stake,
-   **Then** they receive an acknowledgement with a bet reference, and shortly after the bet becomes
-   ACCEPTED, with 60 available and 40 reserved.
+   **Then** the response says ACCEPTED with a bet reference, and the balance shows 60 available
+   and 40 reserved.
 2. **Given** a bettor with 100 available, **When** two 70 stakes arrive at the same instant,
    **Then** exactly one becomes ACCEPTED and the other becomes REJECTED (insufficient funds), and the
    available balance ends at 30.
-3. **Given** a placement whose acknowledgement was lost by the client, **When** the client retries
+3. **Given** a placement whose response was lost by the client, **When** the client retries
    with the same request identifier, **Then** it receives the original bet reference and outcome,
    and no second bet or second reservation exists.
 4. **Given** odds that moved more than the configured margin (initially 5%) between display and
    decision,
-   **When** the intent is evaluated, **Then** the bet becomes REJECTED (odds changed) and no money is
+   **When** the bet is placed, **Then** it is REJECTED (odds changed) and no money is
    reserved. (D-20)
-5. **Given** a market that is suspended or closed, **When** a new intent arrives, **Then** it is
-   refused at once.
-6. **Given** a market suspended while an intent is still pending, **When** that intent is
-   evaluated, **Then** it is accepted only if it was received at least the in-flight window
-   earlier than the suspension. Otherwise it becomes REJECTED (market closed). (D-22)
+5. **Given** a market that is suspended or closed, **When** a new bet arrives, **Then** it is
+   REJECTED (market closed) at once.
+6. **Given** a bet ACCEPTED less than the in-flight window before its market is suspended,
+   **When** the suspension arrives, **Then** the bet is VOIDED (past-post) and its full stake
+   returns to the bettor's available balance. Bets accepted earlier than the window stand.
+   (D-22, D-40)
 
 ---
 
@@ -135,8 +135,9 @@ completion time, that every bet is settled once, and the final balances.
    is ignored.
 4. **Given** settlement interrupted after part of the bets were settled, **When** it resumes,
    **Then** the remaining bets are settled and the already settled ones are not settled again.
-5. **Given** a market with intents still pending, **When** its result arrives, **Then** settlement
-   starts only after every pending intent for that market has been decided. (D-22)
+5. **Given** a market that just closed, **When** its result arrives, **Then** settlement starts
+   only after the past-post void check has run and no placement that saw the market open can
+   still commit. (D-22, D-40)
 6. **Given** a void outcome, **When** it is settled, **Then** each stake returns to the bettor's
    available balance.
 
@@ -281,9 +282,9 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
 **Acceptance Scenarios**:
 
 1. **Given** a market whose price feed has not updated within the staleness threshold, **When** a
-   new intent arrives, **Then** the market is already suspended and the intent is refused.
-2. **Given** an intent stuck in PENDING with no money reserved, **When** the reconciler runs,
-   **Then** it retries and finally marks it REJECTED (timeout) without operator action.
+   new bet arrives, **Then** the market is already suspended and the bet is refused.
+2. **Given** a VOIDED past-post bet whose stake was not released, **When** the reconciler runs,
+   **Then** it raises an alert and does not move money.
 3. **Given** an ACCEPTED bet left unsettled on a resolved market, **When** the reconciler detects it,
    **Then** it raises an alert and does not move money.
 4. **Given** a result missing after the event ended, **When** the reconciler finds it at the
@@ -304,7 +305,7 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
   account.
 - A withdrawal confirmation from the provider is lost: the withdrawal stays in progress and the
   money stays out of the spendable balance until reconciliation confirms the outcome.
-- An intent arrives exactly at the suspension boundary (in-flight window).
+- A bet is accepted exactly at the suspension boundary (in-flight window).
 - A long-running bet (e.g., a season-long market) holds funds for weeks: this is not stuck.
 - The price feed for a market goes silent mid-match.
 - Two currencies coexist for one bettor (second country within 12 months): balances never mix
@@ -334,21 +335,21 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
 
 **Bet placement**
 
-- **FR-006**: The system MUST acknowledge a bet intent with a stable bet reference before deciding
-  it, after validating only the request itself, the market state and the odds tolerance.
-- **FR-007**: The system MUST decide each intent as ACCEPTED or REJECTED with a reason. ACCEPTED
-  MUST mean the stake is reserved and recorded in the history.
-- **FR-008**: The system MUST accept an intent only if the current odds differ from the odds the
+- **FR-006**: The system MUST decide each placement in the same request, returning a stable bet
+  reference and its outcome. (D-40)
+- **FR-007**: The outcome MUST be ACCEPTED or REJECTED with a reason. ACCEPTED MUST mean the stake
+  is reserved and recorded in the history, atomically with the bet itself.
+- **FR-008**: The system MUST accept a bet only if the current odds differ from the odds the
   bettor saw by at most a configurable margin (initially 5%, in either direction), and MUST record
-  the bet at the current odds at decision time. Beyond the margin it MUST reject the intent as
+  the bet at the current odds at decision time. Beyond the margin it MUST reject the bet as
   REJECTED (odds changed).
-- **FR-009**: The system MUST refuse new intents on suspended, closed or not-yet-visible markets. A
+- **FR-009**: The system MUST refuse new bets on suspended, closed or not-yet-visible markets. A
   market MUST be visible only within its visibility window. (D-10)
-- **FR-010**: Pending intents on a market that becomes suspended MUST be accepted only if received
-  at least the in-flight window before the suspension, measured by platform clocks only.
+- **FR-010**: Bets ACCEPTED less than the in-flight window before their market's suspension MUST be
+  VOIDED (past-post) with the full stake released, measured by platform clocks only. (D-40)
   The in-flight window equals the odds feed's p99 delivery latency (initially about 1 second, to
   be confirmed with the provider's data).
-- **FR-035**: The system MUST refuse intents beyond a configurable per-bettor rate (initially 10
+- **FR-035**: The system MUST refuse placements beyond a configurable per-bettor rate (initially 10
   per second) and stakes above a configurable maximum per market. Both are refused at intake,
   before any money moves, with a distinct reason.
 - **FR-011**: The system MUST notify the bettor of the decision without the bettor having to ask
@@ -377,7 +378,8 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
   losers, refund voids. Each bet MUST be settled at most once per result version.
 - **FR-018**: Settlement MUST resume after an interruption without re-settling bets already
   settled.
-- **FR-019**: Settlement of a market MUST start only after no intent for that market is pending.
+- **FR-019**: Settlement of a market MUST start only after its past-post void check has run and no
+  placement that read the market as open can still commit.
 - **FR-020**: A correction MUST reverse the prior outcome and apply the new one. A shortfall MUST be
   recorded as bettor debt, never as a negative spendable balance.
 - **FR-021**: A bettor with debt MUST be restricted from betting and withdrawing. Deposits MUST
@@ -432,8 +434,8 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
 - **FR-030**: The system MUST suspend a market automatically when its price feed exceeds the
   staleness threshold, and MUST let operators suspend or reopen any market.
 - **FR-038**: When load exceeds capacity, the system MUST shed new work gracefully before any
-  database work: new bet intents are refused with a retry-after hint and a clear message, history
-  reads may be served stale, withdrawals are queued. Intents already acknowledged, deposits and
+  database work: new bets are refused with a retry-after hint and a clear message, history
+  reads may be served stale, withdrawals are queued. Placements already in their transaction, deposits and
   the settlement of accepted bets MUST never be shed. (D-38)
 - **FR-039**: The system MUST make tampering with the movement history detectable, including by
   database administrators: an independent write-once copy of every movement, a daily comparison
@@ -449,10 +451,10 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
   clearing).
 - **Movement (journal entry)**: one immutable, balanced business event: cause, external reference,
   idempotency identifier, order, and the optional original it reverses.
-- **Bet intent / Bet**: a single bet. The bettor, market, selection, stake (with its real/bonus
+- **Bet**: a single bet. The bettor, market, selection, stake (with its real/bonus
   split), odds and their version, and the
-  timestamps. It has a placement status (PENDING → ACCEPTED | REJECTED) and a settlement status
-  (OPEN → SETTLED → RESETTLED). (D-08)
+  timestamps. It has a placement status (ACCEPTED | REJECTED, decided at creation) and a settlement status
+  (OPEN → SETTLED → RESETTLED, or OPEN → VOIDED for past-post). (D-08, D-40)
 - **Market**: the visibility window, its state (open, suspended, closed, resolved), price freshness,
   and the current result version.
 - **Result**: market, provider result identifier, version, outcome per selection.
@@ -464,10 +466,10 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
 
 ### Measurable Outcomes
 
-- **SC-001**: Bettors receive an acknowledgement of their bet within 400 ms for 99% of placements,
-  including during a burst of 12,000 bets per second lasting 60 seconds.
-- **SC-002**: Bettors learn whether a bet was accepted or rejected within 1 second for 99% of bets
-  under normal load, and within 2 seconds during bursts.
+- **SC-001**: Bettors learn whether their bet was accepted or rejected within 400 ms for 99% of
+  placements, including during a burst of 12,000 bets per second lasting 60 seconds.
+- **SC-002**: Fewer than 0.1% of accepted bets are later voided as past-post (monitored; the
+  in-flight window is tuned against it).
 - **SC-003**: Placement is available 99.95% of the time during live events.
 - **SC-004**: For a market with 500,000 open bets, 95% are settled within 60 seconds of the result
   and 100% within 5 minutes.
@@ -493,8 +495,8 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
 - Results carry a provider identifier and a monotonic version per market. (D-04)
 - "Settled" in the brief's 60-second objective means credited to the bettor's spendable balance,
   not withdrawable. Withdrawability is gated by the correction window. (D-21)
-- The placement latency objective in the brief refers to the acknowledgement of the intent. A
-  separate objective covers the decision. (D-26)
+- The placement latency objective in the brief covers the decision itself: placement is one
+  synchronous step. (D-40, supersedes the acknowledgement reading of D-26)
 - In-flight window ≈ the odds feed's p99 latency (~1 s) and correction window = 1 hour are
   initial values. Both need the providers' latency and correction statistics, which we do not
   have (questions for Draftea).

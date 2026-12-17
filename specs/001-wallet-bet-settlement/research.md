@@ -8,7 +8,7 @@ Items marked **[verify]** are assumptions to confirm in the first sprint.
 - **Decision**: Go, latest stable at project start (≥ 1.24). D-34
 - **Rationale**:
   - The owner's experience.
-  - Goroutines and bounded pools (`errgroup.SetLimit`) fit micro-batching, settlement chunks and relays.
+  - Goroutines and bounded pools (`errgroup.SetLimit`) fit settlement chunks, relays and per-request work.
   - Single static binaries are simple to run on EKS.
 - **Alternatives**: Kotlin/JVM (mature ecosystem, heavier runtime, team ramp-up), Rust (safety,
   slower delivery for 6 people).
@@ -80,7 +80,7 @@ Items marked **[verify]** are assumptions to confirm in the first sprint.
 
 ## R-11 Load shedding / admission control
 - **Decision**: An adaptive concurrency limit per shard in the API, driven by writer commit
-  latency, the age of the PENDING queue and replica lag. Above 90% of shard capacity, new intents
+  latency, in-flight placement transactions and replica lag. Above 90% of shard capacity, new bets
   are refused with 429 + Retry-After. A priority order is fixed (D-38).
 - **Alternatives**: static rate limit (does not react to real capacity), queue everything (breaks
   the decision SLO and memory).

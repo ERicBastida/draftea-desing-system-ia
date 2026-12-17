@@ -17,7 +17,8 @@ rule is relaxed only after Draftea confirms it or after benchmarking how other p
 | B4 | Bonus money | Real balance used first, proportional split on settlement; no wagering rules | What are the bonus rules? |
 | B5 | Corrected result after payout | Clawback to a debt account; winnings withdraw-held for 1 h | How often are results corrected, and how late? |
 | B6 | Withdrawals | Only with approved KYC | Is KYC status available to us as a signal? |
-| B7 | Abuse limits | 10 intents/s per user and a max stake per market (configurable) | What limits does risk management require? |
+| B7 | Abuse limits | 10 bets/s per user and a max stake per market (configurable) | What limits does risk management require? |
 | B8 | Responsible gambling | Out of scope (no self-exclusion or deposit limits) | Does Mexican regulation require them in this system? |
 | B9 | Currency | MXN only; currencies table ready for more | Any multi-currency plans? |
-| T1 | Write capacity (no benchmark yet) | Two shards on r8g.8xlarge writers sustain **85k row writes/s each (170k total)**. Lean write path (9 rows/bet): normal peak 36k rows/s (21%), goal burst 108k (64%), burst + 500k settlement 170k (100%) → settlement yields and load shedding covers the rest. Replaced by our own benchmark | — (validated by us, not Draftea) |
+| B10 | Bet accepted just before a suspension reaches us (past-post) | Void it: bets accepted less than ~1 s before the suspension get their stake back (D-40) | Does Draftea void past-posted bets, keep them, or use a bet delay on live markets? |
+| T1 | Write capacity (no benchmark yet) | Two shards on r8g.8xlarge writers sustain **85k row writes/s each (170k total)**. Lean one-step write path (8 rows/bet, D-40): normal peak 32k rows/s (19%), goal burst 96k (56%), burst + 500k settlement 158k (93%) → settlement yields and load shedding covers the rest. Saturation at ~21k bets/s. Replaced by our own benchmark | — (validated by us, not Draftea) |

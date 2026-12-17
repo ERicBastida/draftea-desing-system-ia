@@ -41,7 +41,7 @@
 | Stream | Partition key | Event types |
 |---|---|---|
 | `wallet.money` | user_id | deposit.credited, withdrawal.requested/completed/failed, debt.created/settled, bonus.granted/converted/expired |
-| `bet.lifecycle` | user_id | bet.accepted, bet.rejected, bet.settled, bet.resettled |
+| `bet.lifecycle` | user_id | bet.accepted, bet.rejected, bet.voided, bet.settled, bet.resettled |
 | `market.state` | market_id | market.suspended, market.reopened, market.settled |
 
 ## Catalog
@@ -52,6 +52,7 @@
 | withdrawal.requested / completed / failed | wallet | notifications, risk, regulatory | withdrawal_id, amount, status, reason | backfill |
 | bet.accepted | betting | notifications, risk, analytics, bonus | bet_id, market, selection, stake_real, stake_bonus, odds_accepted | backfill |
 | bet.rejected | betting | notifications, analytics | bet_id, reason | backfill |
+| bet.voided | betting | notifications, risk, analytics, regulatory, bonus | bet_id, reason (past_post), stake_real, stake_bonus released | backfill |
 | bet.settled | settlement | notifications, analytics, regulatory, bonus | bet_id, result_version, outcome, payout_real, payout_bonus | backfill |
 | bet.resettled | settlement | same as bet.settled | previous_version, result_version, outcome, delta | backfill |
 | debt.created / settled | wallet | risk, regulatory, notifications | amount, cause_bet_id | backfill |

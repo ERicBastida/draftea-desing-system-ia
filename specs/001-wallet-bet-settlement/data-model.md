@@ -42,18 +42,21 @@ SETTLE_VOID | REVERSAL | WITHDRAW_REQUEST | WITHDRAW_COMPLETE | WITHDRAW_FAIL | 
 `bet_id PK`, `user_id`, `bucket`, `market_id`, `selection_id`, `idempotency_key UNIQUE`,
 `stake_real`, `stake_bonus`, `currency`, `odds_seen`, `odds_accepted`, `odds_version`,
 `placement_status`, `reject_reason`, `settlement_status`, `settled_version INT DEFAULT 0`,
-`outcome`, `payout_real`, `payout_bonus`, `received_at` (DB clock), `decided_at`, `settled_at`.
+`outcome`, `payout_real`, `payout_bonus`, `received_at` (DB clock, also the decision time), `settled_at`.
+- REJECTED bets are stored too (no money moves), so a retry with the same key returns the original outcome.
 - Index `(market_id, settlement_status, settled_version)` for set-based settlement.
-- Partial index `WHERE placement_status = 'PENDING'` (acceptance queue and barrier).
+- Index `(market_id, received_at) WHERE settlement_status = 'OPEN'` (past-post void sweep, D-40).
 
 **Placement state machine** (D-08):
 ```
-PENDING ──(funds held, odds within ±5%, market OK)──► ACCEPTED
-   └────(insufficient_funds | odds_changed | market_closed | limit | timeout)──► REJECTED
+(one transaction, D-40)
+request ──(funds held, odds within ±5%, market OK)──► ACCEPTED
+   └────(insufficient_funds | odds_changed | market_closed | limit)──► REJECTED (no money moves)
 ```
 **Settlement state machine** (only when ACCEPTED):
 ```
 OPEN ──(result vN)──► SETTLED(vN: WON|LOST|VOID) ──(result vN+1 ≠ vN)──► RESETTLED(vN+1) ──► ...
+OPEN ──(accepted < N ms before suspended_at)──► VOIDED(past_post): full stake released (D-40)
 ```
 - Guard on every settlement write: `WHERE settled_version < :run_version` (D-32 R2).
 - Unique `(bet_id, result_version)` on settlement entries: no double payout.
@@ -92,7 +95,7 @@ before COMMIT (D-32 R1).
 - `results_inbox`: `(market_id, result_version) PK`, `provider_result_id`, `outcomes JSONB`,
   `received_at`, `source` (WEBHOOK | RECONCILER).
 - `settlement_runs`:
-  - Fields: `run_id`, `market_id`, `result_version`, `status` (CREATED | BARRIER | RUNNING |
+  - Fields: `run_id`, `market_id`, `result_version`, `status` (CREATED | BARRIER (void sweep done + closed_at + 2 s) | RUNNING |
     COMPLETE | FENCED), `created_at`.
   - Partial unique `(market_id) WHERE status IN ('CREATED','BARRIER','RUNNING')`: one active run
     per market.

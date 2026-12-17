@@ -36,8 +36,8 @@ In dev, every PR in a stack deploys to its own EKS namespace (`make dev-deploy`)
 | e2e/us7_events | Rolled-back placement | No event published |
 | e2e/us7_events | Backfill range | Same event ids as the originals |
 | e2e/us8_audit | Recompute all balances | 100% match; UPDATE on journal_entries refused |
-| e2e/us9_ops | Price feed silent past the threshold | Market auto-suspended, intent refused |
-| load/burst.js | 12k intents/s for 60 s (staging) | Ack p99 < 400 ms, decision p99 < 2 s, shedding only above 90% |
+| e2e/us9_ops | Price feed silent past the threshold | Market auto-suspended, bet refused; a bet accepted inside the in-flight window is VOIDED and its stake released |
+| load/burst.js | 12k bets/s for 60 s (staging) | Decision p99 < 400 ms, shedding only above 90% |
 
 The data model is in [data-model.md](./data-model.md). The API and events are in
 [contracts/](./contracts/).

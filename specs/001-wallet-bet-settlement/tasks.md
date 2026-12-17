@@ -21,7 +21,7 @@ every user story closes with an end-to-end task.
   | `w1` | Wallet 1 | ledger | Ledger core, postings, reversals, invariants, audit |
   | `w2` | Wallet 2 | wallet (money in/out) | Deposits, withdrawals, KYC gate, debt, correction window |
   | `w3` | Wallet 3 | wallet (balances, bonus), events (schemas, backfill), audit archive | Stake split, read model, cache, push, bonus, event schemas, backfill, WORM pipeline, NOM-151 digest (Platform reviews the IaC parts) |
-  | `bet` | Bet | betting, markets | Catalog, odds, intake, acceptance, limits, suspension, barrier |
+  | `bet` | Bet | betting, markets | Catalog, odds, synchronous placement, limits, past-post voids, suspension, barrier |
   | `set` | Settlement | settlement | Results inbox, runs, chunks, throttle, corrections |
 
 - **One task = one PR**, touching about 15 files or fewer (generated code, lock files and fixtures
@@ -43,7 +43,7 @@ every user story closes with an end-to-end task.
 
 **Purpose**: a repository and environments where every chain can open stacked PRs from day 1.
 
-- [ ] T001 (PLT · plt/01) Create the Go module and skeleton per plan.md in `src/go.mod`, `src/cmd/{api,acceptance,settlement,ingestion,relay,reconciler}/main.go`, `src/internal/*/doc.go`, `Makefile`
+- [ ] T001 (PLT · plt/01) Create the Go module and skeleton per plan.md in `src/go.mod`, `src/cmd/{api,settlement,ingestion,relay,reconciler}/main.go`, `src/internal/*/doc.go`, `Makefile`
   - AC: `make build` produces 6 binaries. `go vet ./...` is clean. Each binary starts and exposes `/healthz`.
 - [ ] T002 (PLT · plt/02) Local topology in `deploy/local/docker-compose.yml`: 2 PostgreSQL shards, coordination PostgreSQL, Redis, LocalStack (SNS/SQS/S3), fake PSP and fake provider
   - AC: `make up` is healthy in under 2 min. `make down` leaves no state behind.
@@ -67,7 +67,7 @@ every user story closes with an end-to-end task.
 - [ ] T008 (PLT · plt/08) Idempotency middleware and store in `src/internal/platform/idempotency/`, per contracts/http-api.md
   - AC: a replay returns a byte-identical response. The same key with a different payload returns 422. Concurrent replays create one record.
 - [ ] T009 (PLT · plt/09) Observability in `src/internal/platform/observability/`: OTel traces, RED metrics per endpoint, writer rows/s and commit latency per shard (inputs to the alarms in `ten_x.py`)
-  - AC: the dev dashboard shows rows/s per shard and the p99 per endpoint. Traces link API → acceptance → relay.
+  - AC: the dev dashboard shows rows/s per shard and the p99 per endpoint. Traces link API → shard transaction → relay.
 - [ ] T010 (PLT · plt/10) Durable tasks in `src/internal/platform/durabletask/` (data-model.md `durable_tasks.lease_until`, `durable_tasks.token`, `task_fence.token`): lease, heartbeat, fence bump in the target shard, idempotent steps, done marker
   - AC:
     - When the lease expires, a second worker takes over with token + 1.
@@ -97,32 +97,31 @@ now work in parallel.
 
 ## Phase 3: User Story 1 — Place a bet with an instant answer and guaranteed funds (P1) 🎯 MVP
 
-**Goal**: intent ack p99 < 400 ms, decision p99 < 1 s, no double spend.
+**Goal**: decision in the response, p99 < 400 ms, no double spend (one synchronous step, D-40).
 **Independent test**: quickstart `e2e/us1_placement`.
 
 - [ ] T019 [P] [US1] (BET · bet/02) Odds and market ingestion in `src/internal/markets/app/ingest.go`, `src/internal/markets/adapters/http/provider.go` and `src/cmd/ingestion/`, with an in-process price view per instance
   - AC: an odds webhook is visible to intake within 50 ms locally. A duplicate `(market_id, odds_version)` is ignored. An older version never overwrites a newer one.
-- [ ] T020 [US1] (BET · bet/03) Bets schema and placement state machine in `src/migrations/shard/0003_bets.sql` and `src/internal/betting/domain/` (data-model.md `bets.idempotency_key`, `bets.placement_status`, `bets.reject_reason`, `bets.received_at`, `bets.stake_real`, `bets.stake_bonus`, `bets.odds_seen`, `bets.odds_accepted`)
-  - AC: illegal transitions fail unit tests. `received_at` comes from the DB clock. A duplicate idempotency key cannot insert twice.
-- [ ] T021 [US1] (BET · bet/04) `POST /v1/bets` intake in `src/internal/betting/app/intake.go` and `src/internal/betting/adapters/http/`: request validation, per-bettor limit of 10/s, max stake per market (FR-035), market state check, insert PENDING, `202`
-  - AC: the 11th intent within 1 s returns `429 rate_limited`. A stake above `max_stake` returns `422`. A suspended market returns `409`. A retry with the same key returns the same `bet_id`. Ack p99 < 400 ms at 1k/s locally.
+- [ ] T020 [US1] (BET · bet/03) Bets schema and state machines in `src/migrations/shard/0003_bets.sql` and `src/internal/betting/domain/` (data-model.md `bets.idempotency_key`, `bets.placement_status`, `bets.reject_reason`, `bets.received_at`, `bets.stake_real`, `bets.stake_bonus`, `bets.odds_seen`, `bets.odds_accepted`, `bets.settlement_status`)
+  - AC: a bet is inserted already ACCEPTED or REJECTED (no PENDING). OPEN → VOIDED(past_post) is legal, other illegal transitions fail unit tests. `received_at` comes from the DB clock. A duplicate idempotency key cannot insert twice.
+- [ ] T021 [US1] (BET · bet/04) `POST /v1/bets` front checks in `src/internal/betting/app/precheck.go` and `src/internal/betting/adapters/http/`: request validation, per-bettor limit of 10/s, max stake per market (FR-035), market state and odds tolerance ±5% from the cache, all before any DB write
+  - AC: the 11th bet within 1 s returns `429 rate_limited`. A stake above `max_stake` returns `422`. A suspended market returns `409 market_closed`. Odds moved 6% → `422 odds_changed`. None of these touch the shard.
 - [ ] T022 [P] [US1] (W3 · w3/01) Stake split, real first then bonus (FR-032), in `src/internal/wallet/domain/split.go`, exposed through a `wallet.Funds` port (**contract**) with a fake
   - AC: available 30 + bonus 50, stake 60 → real 30 + bonus 30. The split is recorded and returned to the caller.
-- [ ] T023 [US1] (BET · bet/05) Acceptance worker in `src/internal/betting/app/acceptance.go` and `src/cmd/acceptance/`:
+- [ ] T023 [US1] (BET · bet/05) Placement transaction in `src/internal/betting/app/place.go` (D-40): one unit of work on the user's shard with a 2 s statement timeout:
   - Behavior:
-    - micro-batches per bucket
-    - the in-flight window (D-22)
-    - odds tolerance of ±5%, configured by env var
-    - `wallet.Funds` + `ledger.Poster.Hold` inside the unit of work
-    - ACCEPTED/REJECTED plus a `bet.accepted`/`bet.rejected` outbox event
+    - `wallet.Funds` + `ledger.Poster.Hold` (conditional `UPDATE … WHERE available >= stake`)
+    - INSERT the bet ACCEPTED, or REJECTED(insufficient_funds) with no money moved
+    - `bet.accepted` / `bet.rejected` outbox row in the same transaction
+    - response `201 ACCEPTED` / `422 REJECTED`; a retry with the same key returns the stored outcome
   - AC:
     - two concurrent 70-stakes on 100 → one ACCEPTED, one REJECTED(insufficient_funds), available 30
-    - odds moved 6% → REJECTED(odds_changed) with no hold
-    - an intent received less than the window before the suspension → REJECTED(market_closed)
-- [ ] T024 [US1] (BET · bet/06) Decision push in `src/cmd/api/ws/`: decision events from an SQS queue to the WebSocket connection of the bettor
-  - AC: decision p99 < 1 s locally at 1k/s. A reconnecting client gets its last decision via `GET /v1/bets/{id}`.
-- [ ] T025 [P] [US1] (PLT · plt/14) Admission control and load shedding (FR-038, D-38) in `src/internal/platform/admission/`: adaptive limit per shard from commit latency, PENDING age and replica lag. Priority order: reads stale → intents 429 `high_demand` + `Retry-After` → withdrawals queued. Deposits and accepted work are never shed.
-  - AC: with synthetic latency injected, new intents get 429 while deposits still succeed. An acknowledged intent is never dropped. Shedding stops once the signals recover.
+    - a retry with the same key returns the same `bet_id` and outcome, and no second hold exists
+    - decision p99 < 400 ms at 1k/s locally
+- [ ] T024 [US1] (BET · bet/06) Past-post voids (D-40, D-22) in `src/internal/betting/app/past_post.go`: on `market.suspended`, a durable task per shard voids bets ACCEPTED less than N ms before `suspended_at`, releases the full stake (HELD → AVAILABLE, real and bonus) and emits `bet.voided`
+  - AC: a bet accepted 300 ms before the suspension (N = 1 s) ends VOIDED with its stake released. A bet accepted 2 s before stands. Running the task twice voids nothing twice.
+- [ ] T025 [P] [US1] (PLT · plt/14) Admission control and load shedding (FR-038, D-38) in `src/internal/platform/admission/`: adaptive limit per shard from commit latency, in-flight placement transactions and replica lag. Priority order: reads stale → new bets 429 `high_demand` + `Retry-After` → withdrawals queued. Deposits and accepted work are never shed.
+  - AC: with synthetic latency injected, new bets get 429 while deposits still succeed. A placement already inside its transaction is never aborted by shedding. Shedding stops once the signals recover.
 - [ ] T026 [US1] (BET · bet/07) **E2E** `src/test/e2e/us1_placement/`: all 6 acceptance scenarios of US1, plus shedding under synthetic overload
   - AC: green locally and in dev. Run under `-race`.
 
@@ -153,14 +152,14 @@ now work in parallel.
   - AC: a duplicate version → `200` and no-op. An older version → ignored. A newer version → market RESOLVED(vN).
 - [ ] T032 [US3] (SET · set/02) Settlement runs in `src/internal/settlement/app/runs.go` (data-model.md `settlement_runs.status`): one active run per market, a newer version fences the older run
   - AC: concurrent v2 and v3 arrivals leave exactly one active run (v3). The v2 run ends FENCED.
-- [ ] T033 [P] [US3] (BET · bet/08) **Contract** + implementation of `betting.Barrier` in `src/internal/betting/ports/barrier.go` and `src/internal/betting/adapters/postgres/barrier.go`: suspend admission, wait out the in-flight window, count PENDING for a market across all shards
-  - AC: returns ready only when no shard has a PENDING intent for the market. Intents arriving after the suspension are refused.
+- [ ] T033 [P] [US3] (BET · bet/08) **Contract** + implementation of `betting.Barrier` in `src/internal/betting/ports/barrier.go` and `src/internal/betting/adapters/postgres/barrier.go`: ready when the past-post void task (T024) finished on every shard and `closed_at + 2 s` (max placement transaction) has elapsed
+  - AC: returns ready only after both conditions hold on all shards. Bets arriving after the close are refused.
 - [ ] T034 [P] [US3] (W1 · w1/05) Set-based settlement postings in `src/internal/ledger/ports/settle.go` and `src/internal/ledger/adapters/postgres/settle.go`: batch win/loss/void for up to 5k bets per transaction, unique `(bet_id, result_version)`
   - AC: one transaction per chunk. A replayed chunk creates no entry. Void returns the stake to its real/bonus sources.
 - [ ] T035 [US3] (SET · set/03) Chunk executor in `src/internal/settlement/app/chunks.go` and `src/cmd/settlement/`: one durable task per (run, shard), fence check before commit, `WHERE settled_version < vN`, chunks of 5k (data-model.md `bets.settled_version`, `bets.settlement_status`, `settlement_fence.token`)
   - AC: killing a worker after chunk 3 → the rest is settled once. A revived zombie's commit is rejected by the fence. A v2 zombie never overwrites v3.
 - [ ] T036 [US3] (SET · set/04) Settlement yields to placement under burst in `src/internal/settlement/app/throttle.go`, reading the admission signals of T025
-  - AC: with placement above 64% of writer capacity, settlement throughput drops. It returns to full speed within 10 s after the burst.
+  - AC: with placement above 56% of writer capacity (the goal burst, D-40), settlement throughput drops. It returns to full speed within 10 s after the burst.
 - [ ] T037 [US3] (SET · set/05) Run completion in `src/internal/settlement/app/complete.go`: an idempotent "shard done" marker, run COMPLETE, `market.settled` + `bet.settled` events with the full state for vN
   - AC: a duplicate "shard done" is harmless. The run completes exactly once. Every settled bet has one event per version.
 - [ ] T038 [US3] (SET · set/06) **E2E** `src/test/e2e/us3_settlement/`, `src/test/fault/settlement_zombie/` and `src/test/load/settle_500k.js`
@@ -252,11 +251,11 @@ now work in parallel.
 **Independent test**: `e2e/us9_ops`.
 
 - [ ] T061 [P] [US9] (BET · bet/09) Stale-feed auto-suspension and the kill switch in `src/internal/markets/app/staleness.go` and `src/internal/markets/adapters/http/ops.go` (FR-030)
-  - AC: no odds for longer than the threshold → SUSPENDED, `market.suspended` event, intents refused. Operator reopen works.
+  - AC: no odds for longer than the threshold → SUSPENDED, `market.suspended` event, new bets refused, past-post task (T024) triggered. Operator reopen works.
 - [ ] T062 [P] [US9] (PLT · plt/16) Reconciler framework in `src/cmd/reconciler/` and `src/internal/platform/reconcile/`: rules are registered per module. Automatic action only when no money moves, otherwise an alert with a runbook link (D-23)
   - AC: a rule tagged `moves_money` can only alert. Every alert carries its runbook URL.
-- [ ] T063 [US9] (BET · bet/10) Rule: an intent stuck in PENDING is retried, then REJECTED(timeout), in `src/internal/betting/app/reconcile_pending.go`
-  - AC: a stuck intent with no hold ends REJECTED(timeout) with no operator action.
+- [ ] T063 [US9] (BET · bet/10) Rule: a suspended market whose past-post void task did not complete is re-enqueued into the normal void path (T024), in `src/internal/betting/app/reconcile_past_post.go`
+  - AC: killing the void task midway → the reconciler re-runs it, and every in-window bet ends VOIDED exactly once. Any other mismatch raises an alert and moves no money.
 - [ ] T064 [P] [US9] (SET · set/09) Rules: a missing result is pulled from the provider and injected into the inbox as `source=RECONCILER`; an unsettled ACCEPTED bet on a RESOLVED market only alerts. In `src/internal/settlement/app/reconcile_results.go`
   - AC: the recovered result settles through the normal path. An unsettled bet raises an alert and moves no money.
 - [ ] T065 [US9] (BET · bet/11) **E2E** `src/test/e2e/us9_ops/`
@@ -281,7 +280,7 @@ now work in parallel.
   - AC: moving a bucket under load loses no money and duplicates nothing (invariants green). The frozen window for the bucket stays under 2 s.
 - [ ] T070 (PLT · plt/19) Alarms and runbooks in `deploy/terraform/alarms/` and `docs/runbooks/`: WARN 60%, SPLIT 75%, SHED 90% per shard, settlement SLO burn, DLQ depth, invariant breach
   - AC: each alarm fires in dev through a synthetic trigger and links its runbook.
-- [ ] T071 (PLT · plt/20) Full staging load test in `src/test/load/burst_settle.js`: 12k intents/s for 60 s while a 500k market settles
+- [ ] T071 (PLT · plt/20) Full staging load test in `src/test/load/burst_settle.js`: 12k bets/s for 60 s while a 500k market settles
   - AC: SC-001..SC-004 measured and reported. Shedding only activates above 90%.
 - [ ] T072 (PLT · plt/21) Launch readiness: SNS quota increase in mx-central-1, RDS Proxy/ElastiCache availability confirmed, the PSC contract for NOM-151
   - AC: each item is confirmed in writing and linked from `docs/operations.md`.
@@ -292,7 +291,7 @@ now work in parallel.
 
 - **Phase 1 → Phase 2**: `plt/01..13`, `w1/01..04` and `bet/01` block every story.
 - **US1** needs T016/T017 (ledger), T011/T012 (outbox) and T018 (markets).
-- **US2** needs T017. **US3** needs T010, T017 and T023 (the PENDING state). **US4** needs US3.
+- **US2** needs T017. **US3** needs T010, T017 and T023 (ACCEPTED bets with holds). **US4** needs US3.
   **US5** needs T017. **US6** needs T017 and T041. **US7** needs T012 and the producers of the
   other stories. **US8** needs T014. **US9** needs T018 and T031.
 - **Chains (stacked PR order)**:

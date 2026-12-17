@@ -8,7 +8,7 @@ Errors are `application/problem+json` with a stable `code`.
 
 | Method | Path | Purpose | Success | Errors |
 |---|---|---|---|---|
-| POST | `/v1/bets` | Bet intent `{market_id, selection_id, stake, currency, odds_seen}` | `202 {bet_id, status: PENDING}` (p99 < 400 ms) | `409 market_closed`, `422 stake_above_max`, `429 rate_limited` / `429 high_demand` + `Retry-After` (load shedding), `403 restricted_debt` |
+| POST | `/v1/bets` | Bet `{market_id, selection_id, stake, currency, odds_seen}` + `Idempotency-Key` | `201 {bet_id, status: ACCEPTED, odds_accepted}` decided in one transaction, p99 < 400 ms (D-40). A retry with the same key returns the original outcome. | `422 {bet_id, status: REJECTED, reason: insufficient_funds \| odds_changed}`, `409 market_closed`, `422 stake_above_max`, `429 rate_limited` / `429 high_demand` + `Retry-After` (load shedding), `403 restricted_debt` |
 | GET | `/v1/bets/{bet_id}` | Bet status and outcome | `200` | `404` |
 | GET | `/v1/balance` | `{available, held, bonus, debt, withdrawable, currency, version}` | `200` (from cache, advisory) | — |
 | GET | `/v1/history?cursor=` | Movements with cause and external reference | `200` | may serve stale under load |

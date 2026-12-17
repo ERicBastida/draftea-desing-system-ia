@@ -3,14 +3,14 @@
 **Branch**: `001-wallet-bet-settlement` | **Date**: 2026-12-17 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `specs/001-wallet-bet-settlement/spec.md`. Every design
-decision is recorded with its rationale in [`specs/design-log.md`](../design-log.md) (D-01..D-39).
+decision is recorded with its rationale in [`specs/design-log.md`](../design-log.md) (D-01..D-40).
 That log is the source of truth: when this plan and the log disagree, the log wins and the plan is
 fixed.
 
 ## Summary
 
 A Go modular monolith (hexagonal inside each module) that owns bettors' money: deposits,
-withdrawals, two-phase bet placement (sync intent ack, async micro-batched acceptance), and
+withdrawals, one-step synchronous bet placement (one ACID transaction decides and reserves, D-40), and
 set-based settlement with versioned results and compensating corrections. Money lives in an
 immutable double-entry ledger on Aurora PostgreSQL. It is split by `user_id` into 1,024 buckets
 over 2 shards, so every money movement is one local ACID transaction. Global data (markets,
@@ -52,15 +52,14 @@ seal. Region: AWS Mexico (Central).
 **Project Type**: Backend web service (modular monolith, several process types from one codebase).
 
 **Performance Goals** (D-26, brief):
-- Intent ack p99 < 400 ms.
-- Decision p99 < 1 s normal, < 2 s in a burst.
+- Placement decision p99 < 400 ms, burst included (one synchronous step, D-40).
 - 4k bets/s sustained, 12k/s for 60 s.
 - 500k-bet market: 95% settled in 60 s, 100% in 5 min.
 - Balance reads p99 < 100 ms at 240k reads/s.
 - 99.95% availability.
 
 **Constraints**:
-- Lean write path: 9 rows per bet placed, 7.8 per bet settled. D-37
+- Lean write path: 8 rows per bet placed (one transaction, D-40), 7.8 per bet settled. D-37
 - Write capacity assumption T1: 85k rows/s per shard writer.
 - Alarm levels: WARN 60%, SPLIT 75%, SHED 90%.
 - Money is `int64` minor units (no floats).
@@ -78,7 +77,7 @@ seal. Region: AWS Mexico (Central).
 | Engineers | Module(s) | Owns (user stories / requirements) |
 |---|---|---|
 | Wallet ×3 (W1, W2, W3) | `ledger`, `wallet`, event schemas/backfill, audit archive | W1 ledger core, reversals, invariants, audit (US8). W2 deposits (US2), debt (US4), withdrawals (US6). W3 stake split, reads (US5), bonus, event schemas + backfill (US7), WORM + NOM-151 digest (FR-039) |
-| Bet ×1 | `betting`, `markets` | Intent intake, acceptance workers, odds tolerance, limits, catalog, suspensions, kill switch (US1, US9 market side) |
+| Bet ×1 | `betting`, `markets` | Synchronous placement, odds tolerance, limits, past-post voids, catalog, suspensions, kill switch (US1, US9 market side) |
 | Settlement ×1 | `settlement` | Results inbox, runs, barrier, set-based chunks, corrections (US3, US4 settlement side) |
 | Platform/Infra ×1 | `platform`, outbox/relay, infra | Shard router, durable tasks, idempotency, admission control and load shedding, outbox and relay, consumer queues, reconciler framework, CI, IaC, observability (FR-038) |
 
@@ -139,8 +138,7 @@ specs/001-wallet-bet-settlement/
 src/
 ├── go.mod
 ├── cmd/
-│   ├── api/            # intents, reads, deposits, withdrawals, operator endpoints
-│   ├── acceptance/     # micro-batched acceptance workers
+│   ├── api/            # placement, reads, deposits, withdrawals, operator endpoints
 │   ├── settlement/     # settlement workers
 │   ├── ingestion/      # odds, markets, results, PSP webhooks
 │   ├── relay/          # outbox relay per shard

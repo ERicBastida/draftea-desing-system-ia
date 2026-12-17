@@ -14,20 +14,20 @@
   "brief_asks": "Gaps, assumption taken, question for Draftea",
   "complete_pct": 60,
   "next_step": "Add the technical gaps (feed latency, corrections, residency, pull API)",
-  "words": 383,
+  "words": 435,
   "limit_pages": 1,
   "limit_words": 500,
-  "pages_used": 0.8
+  "pages_used": 0.9
  },
  {
   "deliverable": "docs/architecture.md",
   "brief_asks": "Components, context/container/3 sequence diagrams, code organization",
   "complete_pct": 85,
   "next_step": "Review rendering; sync after any change",
-  "words": 1409,
+  "words": 1440,
   "limit_pages": 6,
   "limit_words": 3000,
-  "pages_used": 2.8
+  "pages_used": 2.9
  },
  {
   "deliverable": "docs/data-and-events.md",
@@ -65,10 +65,10 @@
   "brief_asks": "Specs and prompts for an AI agent: tasks, acceptance criteria, guardrails",
   "complete_pct": 85,
   "next_step": "Run /speckit-analyze",
-  "words": 24388,
+  "words": 25257,
   "limit_pages": null,
   "limit_words": null,
-  "pages_used": 48.8
+  "pages_used": 50.5
  },
  {
   "deliverable": "ai/transcripts/",
