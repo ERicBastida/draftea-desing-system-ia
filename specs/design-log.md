@@ -594,3 +594,32 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
 
 - O-19 → RESOLVED by D-32 (implicit progress: work left = bets with settled_version < run_version;
   takeover through lease expiry + fence bump in the shard). REVIEW PENDING (owner).
+
+### D-33 Event contract: streams, ordering, identity, schemas, catalog — DECIDED (owner, 2026-12-17; resolves O-21)
+- **Sequence per stream, not per bettor overall.** Streams are defined explicitly (e.g.,
+  `wallet.money` per bettor, `bet.lifecycle` per bettor, `market.settlement` per market/version).
+  Each stream has its own gapless sequence per partition key, assigned in the producing transaction.
+  A consumer only checks gaps on the streams it is subscribed to in full. Filtered subscriptions
+  must not infer losses from gaps.
+- **Settlement ordering = result_version, enforced by the consumer.** SNS standard may deliver v3
+  before v2. Consumers keep the last applied version per bet/market, never apply an older version
+  over a newer one, and detect "future" versions. AI addition: make settlement events
+  state-carrying (the bet's full outcome/payout for that version, not a delta). Then
+  "latest version wins" is safe and a consumer rarely has to wait, only when it needs a strict
+  sequence.
+- **Deterministic event ids over the full business fact:** id = uuidv5(ns, entity + operation
+  type + result version + step), e.g. `bet:{id}:settled:v3`, `bet:{id}:reversed:v2→v3`.
+  A backfill reproduces the same id. A correction produces a different one.
+- **Schemas:** JSON + JSON Schema, CloudEvents envelope + extensions (sequence, stream,
+  partition_key, correlation_id, causation_id). Git registry with an AUTOMATIC compatibility check
+  in CI (BACKWARD). Incompatible changes ship as a new version, with a coexistence/deprecation
+  period carrying a date.
+- **Event catalog** (to data-and-events.md): per event type → producer, consumers, stream,
+  partition key, ordering policy, version, replay strategy (FR-037 backfill today; retention if
+  O-25 moves to Kafka).
+- **Kafka-ready (owner):** SNS at 10x is not conservative. Kafka is the most cost-effective
+  alternative, but it needs specific team skills → analyze later (O-25). Design so that the
+  migration is an adapter swap: a publisher port (hexagonal, D-13) with an SNS adapter now; a
+  transport-neutral envelope; the partition key is already the bettor (maps to a Kafka key); avoid
+  SNS-only features in the contract (per-team routing through filter policies must map to
+  topics/streams, so that Kafka consumers can do the same).
