@@ -91,3 +91,15 @@ print("\nWhat NOT to do at this volume (same assumptions):")
 print(f"  API Gateway HTTP API on all requests (~$1/M):  ${(reads_m+bets_m)/1e6*1.0:>10,.0f}/mo")
 print(f"  WAF on all requests ($0.60/M):                 ${(reads_m+bets_m)/1e6*WAF_PER_M:>10,.0f}/mo")
 print(f"  SQS without batching:                          ${events_m*CONSUMERS*2/1e6*SQS_PER_M:>10,.0f}/mo")
+
+# ---------------- Region: Mexico (Central) mx-central-1 ---------------------------
+# Aurora: bytebase.com/dbcost (mid-2026), r8g.4xlarge mx $1,694 OD / $1,067 1yr vs us-east-1
+# $1,612 / $1,015 → +5.1% [3P]. Every other service: +10% [ASSUMPTION, not found]. Availability
+# of ElastiCache/MSK/Kinesis in mx-central-1 is NOT verified.
+AURORA_MX, OTHER_MX = 1694 / 1612, 1.10
+WORM_NOM = 500    # [ASSUMPTION] CDC to S3 Object Lock + NOM-151 constancias (D-29), quote pending
+db_od, db_ri = lines[0][1], lines[0][2]
+mx_od = db_od * AURORA_MX + (od - db_od) * OTHER_MX + WORM_NOM
+mx_ri = db_ri * AURORA_MX + (ri - db_ri) * OTHER_MX + WORM_NOM
+print(f"\nmx-central-1 (+WORM/NOM-151):  on-demand ${mx_od:,.0f}/mo  committed ${mx_ri:,.0f}/mo  "
+      f"(vs us-east-1 +{mx_od/od-1:.0%} / +{mx_ri/ri-1:.0%})")

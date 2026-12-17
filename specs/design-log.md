@@ -503,3 +503,56 @@ consumers. Decision pending → ADR candidate "downstream event transport".
   Working assumption = SNS/SQS with standard topics and per-bettor sequence numbers. Known risk: the
   burst already exceeds the 30k msg/s default quota → listed among the 3 biggest risks until the
   ADR is decided.
+
+### O-20 Tamper evidence — what is used in practice (research 2026-12-17)
+- **WORM storage, the de facto standard for financial records:** S3 Object Lock in compliance mode
+  was assessed by Cohasset for SEC 17a-4(f), FINRA 4511(c) and CFTC 1.31. In compliance mode no
+  user, including root, can delete or shorten retention; the only escape is deleting the AWS
+  account. It must be enabled at bucket creation. Legal holds are independent of retention.
+- **Legal value in Mexico:** NOM-151-SCFI-2016 "constancias de conservación de mensajes de datos",
+  issued by a PSC accredited by the Secretaría de Economía (e.g., Codex, Sovos/Reachcore): a
+  SHA-256 digest + an accredited timestamp = legal evidence that the data existed unaltered at that
+  date. Price per constancia NOT found → request quotes. Design implication: seal a periodic
+  DIGEST (e.g., the daily Merkle root/hash of each shard's export), not every entry → ~7 shards x
+  30 days ≈ 210 constancias/month (hourly: ~5k).
+- **Costs (rough, to verify):** Object Lock has no surcharge beyond S3 storage (already in O-18,
+  ~$217/mo). CDC to S3 (DMS or logical replication → Firehose) ≈ $0.1–0.6k/mo. Daily verification
+  query over ~3.3 TB/month ≈ tens of $. NOM-151 constancias: per-unit quote.
+- **SIDE FINDING, high impact on D-19:** sources say Mexican online betting operators must be tied to
+  a SEGOB/DGJS land-based permit and "have their servers and infrastructure inside the country". If
+  confirmed → AWS Mexico (Central) region instead of us-east-1. Prices differ (O-18 is
+  us-east-1) and service availability must be checked (Aurora r8g, ElastiCache, MSK/Kinesis).
+  The law is under reform (SEGOB, 2026). → ASSUMPTION + top question for Draftea.
+
+### D-29 Tamper evidence: WORM copy + daily NOM-151 seal — DECIDED (owner, 2026-12-17; resolves O-20)
+- CDC copies every ledger entry to S3 Object Lock (compliance mode, 5-year retention, bucket created
+  with the lock enabled). A daily job compares each shard against its WORM copy (counts + digest)
+  and alerts on any mismatch → incident.
+- The daily digest (Merkle root/hash) of each shard's export is sealed with a NOM-151-SCFI-2016
+  constancia from an accredited PSC → legal evidence in Mexico of existence and integrity at a date.
+- Plus: pgaudit and break-glass DBA access, with the logs also shipped to WORM.
+- Rejected: per-entry hash chain (hot-path cost and serialization, breaks under resharding), QLDB
+  (discontinued), access audit alone (detects who, not what).
+
+### O-18b Cost in Mexico (Central) mx-central-1 (2026-12-17)
+- Aurora PG r8g.4xlarge: mx $1,694 OD / $1,067 1yr vs us-east-1 $1,612 / $1,015 → +5.1% [3P,
+  bytebase mid-2026]. r7g also has a 3yr RI in mx ($898).
+- Other services: +10% ASSUMED (no source found). One FinOps post confirms mx-central-1 is more
+  expensive than us-east-1 but gives no figures.
+- Result (`infra_cost.py`, incl. ~$0.5k for WORM CDC + NOM-151, D-29): **~$45.7k/mo on-demand,
+  ~$32.9k/mo committed (+8–9% vs us-east-1).**
+- To verify: availability of ElastiCache, MSK and Kinesis in mx-central-1 (the region opened Jan
+  2025 with 3 AZs); internet egress price there; Graviton instance families offered.
+- Open consequence: disaster recovery. If residency forbids running outside Mexico, there is no
+  second region inside Mexico today → DR = multi-AZ only + WORM backups. State it in the risks.
+
+### D-30 Primary region: AWS Mexico (Central) mx-central-1 — DECIDED (owner, 2026-12-17; amends D-19)
+- Driver: the reported requirement that Mexican operators keep servers and infrastructure inside
+  the country (to confirm with Draftea/legal, the law is under reform). Bonus: lower latency to
+  Mexican bettors.
+- Cost: ~$45.7k/mo on-demand, ~$32.9k committed (+8–9% vs us-east-1, O-18b).
+- Preconditions before committing in docs: verify that ElastiCache, the event transport
+  (SNS/SQS or the O-25 alternatives), Aurora r8g/r7g and the Graviton compute families are
+  available in mx-central-1. If a service is missing, it is a design change, not a price change.
+- Accepted risk: no second AWS region in Mexico today → DR = 3-AZ high availability + WORM
+  backups (D-29). A cross-border DR region would need legal sign-off. → README top risks.
