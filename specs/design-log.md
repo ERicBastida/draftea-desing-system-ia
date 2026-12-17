@@ -712,7 +712,7 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
     state. Only failures get a row in an `outbox_failed` table. The outbox table is partitioned by
     time and old partitions are DROPPED (no DELETE). Option B: CDC/logical replication reading the
     outbox. → owner to decide (O-26).
-- O-26 OPEN: outbox state per row vs cursor + failures table.
+- O-26 → RESOLVED by D-35.
 
 ### D-34 Language: Go — DECIDED (owner, 2026-12-17)
 - Reasons: the owner's experience (shorter learning curve, faster delivery), goroutines and
@@ -725,3 +725,17 @@ but one more platform to operate for 6 people; Step Functions = vendor lock-in p
     (depguard or go-arch-lint) → enforces O-23.
   - Money as int64 minor units (matches BIGINT, D-24). Floats are banned (lint rule).
   - "The team moves faster" assumes the team knows Go → state it as an assumption (ramp-up plan if not).
+
+### D-35 Outbox keeps a state per row — DECIDED (owner, 2026-12-17; resolves O-26)
+- Each outbox row has status (PENDING / PUBLISHED / FAILED), attempts, next_attempt_at, last_error.
+  Owner's choice for the operability and auditability of each event. Cursor + failures table rejected.
+- Accepted cost: one extra UPDATE per event (~32k/s at the burst, split across shards).
+- Required mitigations:
+  - Batched status updates (`UPDATE ... WHERE id = ANY($1)` per published batch), not one per event.
+  - Low fillfactor + no index on status → HOT updates (no index churn).
+  - Partial index only on pending rows (`WHERE status <> 'PUBLISHED'`) for the relay scan.
+  - The table is partitioned by time. Old partitions are dropped after retention (events are
+    already in WORM/consumers), so there is no DELETE and no long vacuum backlog.
+  - Autovacuum tuned per partition.
+- TODO: add the outbox UPDATEs to `specs/capacity/write_path.py` and re-check the 2x headroom of
+  the 7 shards (principle V).
