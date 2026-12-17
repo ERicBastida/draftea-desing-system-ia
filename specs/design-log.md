@@ -803,3 +803,32 @@ Findings:
 AI proposal (pending the owner's decision): 3b + L + settlement yields to placement during bursts,
 with a benchmark as the gate and a split trigger (e.g., writer CPU > 60% sustained, or measured
 headroom < 1.5x) → ~$17.6k OD / $11.1k committed (saves ~$17.6k / ~$11.1k per month vs option 0).
+
+### D-37 Start with ONE shard-ready cluster, leaner writes, settlement yields — DECIDED (owner, 2026-12-17; resolves O-27, amends D-18)
+- The 1,024-bucket routing ships from day 1 with every bucket mapped to one cluster:
+  r8g.16xlarge writer + same-size standby (+ readers as needed). Splitting = changing the bucket map +
+  moving buckets with the durable-task module (D-32). No code migration later.
+- Leaner write path: drop the bet_history row, one balance update per user per micro-batch,
+  evaluate CDC for the outbox (D-35 alternative). Target ~150k rows/s at burst + settlement.
+- During a placement burst, settlement uses only the spare capacity (priority to placement).
+  Accepted risk: the 95%-in-60 s SLO can slip when a market result coincides with a burst.
+- Gate: a benchmark must prove the single writer's capacity, otherwise start with 2 clusters.
+  Split trigger (to tune): writer CPU > 60% sustained, or measured headroom < 1.5x.
+- Owner's rationale: room to scale tomorrow without painful migrations.
+- Cost (infra_cost.py): **mx-central-1 ~$33.1k/mo on-demand, ~$24.9k committed** (was $50.7k / $36.0k).
+  The DB drops from 71% to 55% of the total.
+
+### D-38 Load shedding with graceful degradation — DECIDED (owner, 2026-12-17)
+- Owner: when we exceed capacity, shed operations gracefully. Stop accepting new bets until the
+  ones already received are processed, and tell the user ("limited capacity").
+- AI precisions:
+  - An ACKed intent is a promise: never shed after the ack. Shed at the edge, BEFORE any DB work.
+  - Signals for admission control: depth/age of the PENDING queue, writer commit latency, replica
+    lag. Adaptive concurrency limit per cluster (or per shard, after the split: only the hot shard sheds).
+  - Priority order (shed first → last): history/statement reads (serve cache or stale) → new bet
+    intents (429/503 + Retry-After) → withdrawals (queue, not reject) → deposits and settlement of
+    already-accepted bets: never shed (money in, promises already made).
+  - Fairness is kept by the per-user limit (10 intents/s, B7).
+  - UX copy, conservative (D-36): avoid "limited spots" scarcity wording, which can read as
+    pressure to bet (a responsible-gambling/regulatory concern). Prefer "High demand, try again in a
+    few seconds" with a countdown from Retry-After. → product/legal to confirm.
