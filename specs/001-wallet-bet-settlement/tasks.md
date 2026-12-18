@@ -192,8 +192,8 @@ now work in parallel.
   - AC: out-of-order cache writes never lower the version. A Redis outage falls back to a replica read.
 - [ ] T045 [US5] (W3 · w3/03) `GET /v1/balance` in `src/internal/wallet/adapters/http/balance.go`: cache-aside, invalidation after commit (relay hook), TTL as a safety net
   - AC: p99 < 100 ms in a local load test. A changed balance is visible within 1 s.
-- [ ] T046 [US5] (W3 · w3/04) `balance.changed` push over the WebSocket in `src/internal/wallet/app/push.go`
-  - AC: the versions a client receives only increase.
+- [ ] T046 [US5] (W3 · w3/04) Push to the bettor over the WebSocket in `src/internal/wallet/app/push.go` (FR-011): `balance.changed` plus `bet.voided`, `bet.settled` and `bet.resettled` for that bettor's bets
+  - AC: the balance versions a client receives only increase. A settled or voided bet reaches the connected bettor within 5 s of the commit. A reconnecting client gets the missed bet changes via `GET /v1/bets?since=`.
 - [ ] T047 [US5] (W3 · w3/05) **E2E** `src/test/e2e/us5_reads/` and `src/test/load/reads.js`
   - AC: US5 scenarios 1–2 pass locally and in dev. In staging, 240k reads/s at p99 < 100 ms.
 
@@ -278,7 +278,7 @@ now work in parallel.
   - AC: a report of sustained rows/s per writer at p99 commit latency < 20 ms. `ten_x.py` is updated with the measured value.
 - [ ] T069 (PLT · plt/18) Bucket move (split path) as a durable task in `src/internal/platform/shardrouter/move.go` (data-model.md `bucket_map.state`)
   - AC: moving a bucket under load loses no money and duplicates nothing (invariants green). The frozen window for the bucket stays under 2 s.
-- [ ] T070 (PLT · plt/19) Alarms and runbooks in `deploy/terraform/alarms/` and `docs/runbooks/`: WARN 60%, SPLIT 75%, SHED 90% per shard, settlement SLO burn, DLQ depth, invariant breach
+- [ ] T070 (PLT · plt/19) Alarms and runbooks in `deploy/terraform/alarms/` and `docs/runbooks/`: WARN 60%, SPLIT 75%, SHED 90% per shard, burn rates for placement latency (SC-001) and placement availability (SC-003), settlement SLO burn, past-post void rate above 0.1% (SC-002), outbox age, DLQ depth, SNS throttling, invariant breach
   - AC: each alarm fires in dev through a synthetic trigger and links its runbook.
 - [ ] T071 (PLT · plt/20) Full staging load test in `src/test/load/burst_settle.js`: 12k bets/s for 60 s while a 500k market settles
   - AC: SC-001..SC-004 measured and reported. Shedding only activates above 90%.

@@ -352,8 +352,9 @@ stuck-item scenario. Verify the suspension and that only no-money actions are au
 - **FR-035**: The system MUST refuse placements beyond a configurable per-bettor rate (initially 10
   per second) and stakes above a configurable maximum per market. Both are refused at intake,
   before any money moves, with a distinct reason.
-- **FR-011**: The system MUST notify the bettor of the decision without the bettor having to ask
-  repeatedly.
+- **FR-011**: The decision on a bet MUST come in the placement response. Every later change to a
+  bet (voided, settled, resettled) and to the balance MUST be pushed to the bettor, so the bettor
+  never has to refresh to learn an outcome. (D-40)
 
 **Deposits and withdrawals**
 

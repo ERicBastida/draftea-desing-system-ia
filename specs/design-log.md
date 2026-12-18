@@ -966,3 +966,11 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
   bets are refused before the floor is touched (consistent with D-38's priority order).
 - Burst + floor = 96k + 13k = 109k rows/s (64%): no shedding needed at 1x.
 - O-24 rows 4, 7, 8 and 16 rewritten by the owner (AI drafts replaced).
+
+### Analyze remediation (owner, 2026-12-17)
+- FR-011 rewritten: the decision comes in the response; later bet changes (voided, settled,
+  resettled) and balance changes are pushed. Owner: without a push the bettor keeps refreshing,
+  which is a bad experience; after a result, the bettor just waits to be told.
+- T046 extended to push bet changes, with `GET /v1/bets?since=` to catch up after a reconnect.
+- T070 extended with placement latency/availability burn rates, the past-post void rate, outbox
+  age and SNS throttling. Owner: every alarm that helps detect problems is welcome.
