@@ -3,7 +3,7 @@
 **Branch**: `001-wallet-bet-settlement` | **Date**: 2026-12-17 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `specs/001-wallet-bet-settlement/spec.md`. Every design
-decision is recorded with its rationale in [`specs/design-log.md`](../design-log.md) (D-01..D-40).
+decision is recorded with its rationale in [`specs/design-log.md`](../design-log.md) (D-01..D-43).
 That log is the source of truth: when this plan and the log disagree, the log wins and the plan is
 fixed.
 

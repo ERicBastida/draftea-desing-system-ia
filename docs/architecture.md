@@ -66,9 +66,9 @@ flowchart TB
 
 | Container | Owns | Scales by |
 |---|---|---|
-| API | Placement decided in one transaction (odds tolerance ±5%, conditional hold), reads, deposits, withdrawals, rate limits (10 bets/s per user), load shedding | Pods (stateless) |
-| Settlement workers | Durable tasks per (run, shard), set-based chunks of 5k | Pods, bounded by the writer |
-| Ingestion | Markets, odds, suspensions, versioned results inbox, PSP webhooks | Pods |
+| API | Placement decided in one transaction (odds tolerance ±5%, conditional hold), reads, deposits, withdrawals, rate limits (10 bets/s per user), load shedding | ECS tasks (stateless) |
+| Settlement workers | Durable tasks per (run, shard), set-based chunks of 5k | ECS tasks, bounded by the writer |
+| Ingestion | Markets, odds, suspensions, versioned results inbox, PSP webhooks | ECS tasks |
 | Outbox relay | Publishes outbox rows with per-row state, retries, parks poison events | One per shard |
 | Reconciler | Pull-API recovery (injected as late webhooks), ledger-vs-WORM check, NOM-151 digest | Durable tasks |
 | User shards (2, r8g.8xlarge) | All per-user data; the only place money moves | Move buckets to a new shard (trigger: 75%) |

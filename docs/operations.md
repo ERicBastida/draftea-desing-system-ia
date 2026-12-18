@@ -63,7 +63,7 @@ these break in order:
 
 1. Commit rate per writer (to measure in T068).
 2. The Redis hot key for a viral market (mitigation: an in-process market cache).
-3. Connection fan-in from app pods to shards (mitigation: RDS Proxy per shard).
+3. Connection fan-in from app tasks to shards (mitigation: RDS Proxy per shard).
 
 ## SLOs and how we measure them
 

@@ -55,5 +55,5 @@ and a WORM archive with a daily NOM-151 seal ([0007](docs/decisions/0007-region-
 - **Full list (32 items),** each with its cost and the trigger to revisit it:
   [architecture.md](docs/architecture.md#what-we-chose-not-to-build-and-what-we-left-unsolved-brief-q9).
 
-Specs for an AI agent (spec, plan, 72 tasks, design log D-01..D-41, capacity scripts) are in
+Specs for an AI agent (spec, plan, 72 tasks, design log D-01..D-43, capacity scripts) are in
 [specs/](specs/). AI transcripts and notes are in [ai/](ai/).
