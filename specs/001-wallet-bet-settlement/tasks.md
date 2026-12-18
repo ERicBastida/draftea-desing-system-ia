@@ -158,8 +158,8 @@ now work in parallel.
   - AC: one transaction per chunk. A replayed chunk creates no entry. Void returns the stake to its real/bonus sources.
 - [ ] T035 [US3] (SET · set/03) Chunk executor in `src/internal/settlement/app/chunks.go` and `src/cmd/settlement/`: one durable task per (run, shard), fence check before commit, `WHERE settled_version < vN`, chunks of 5k (data-model.md `bets.settled_version`, `bets.settlement_status`, `settlement_fence.token`)
   - AC: killing a worker after chunk 3 → the rest is settled once. A revived zombie's commit is rejected by the fence. A v2 zombie never overwrites v3.
-- [ ] T036 [US3] (SET · set/04) Settlement yields to placement under burst in `src/internal/settlement/app/throttle.go`, reading the admission signals of T025
-  - AC: with placement above 56% of writer capacity (the goal burst, D-40), settlement throughput drops. It returns to full speed within 10 s after the burst.
+- [ ] T036 [US3] (SET · set/04) Settlement capacity floor and throttle in `src/internal/settlement/app/throttle.go`, reading the admission signals of T025 (D-43)
+  - AC: settlement never drops below its floor (~13k rows/s, all 500k bets in 5 min), even during a burst. Above the floor it slows when placement is above 56% of writer capacity and returns to full speed within 10 s after the burst. At the SHED level, new bets are refused before the floor is touched.
 - [ ] T037 [US3] (SET · set/05) Run completion in `src/internal/settlement/app/complete.go`: an idempotent "shard done" marker, run COMPLETE, `market.settled` + `bet.settled` events with the full state for vN
   - AC: a duplicate "shard done" is harmless. The run completes exactly once. Every settled bet has one event per version.
 - [ ] T038 [US3] (SET · set/06) **E2E** `src/test/e2e/us3_settlement/`, `src/test/fault/settlement_zombie/` and `src/test/load/settle_500k.js`

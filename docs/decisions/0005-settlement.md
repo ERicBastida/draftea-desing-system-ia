@@ -32,7 +32,8 @@
    A unique `(bet_id, result_version)` blocks double payment.
 5. **Corrections.** A correction reverses vN's entries and applies vN+1. A shortfall goes to
    DEBT. Winnings stay non-withdrawable for 1 h.
-6. **Load.** Settlement yields to placement during bursts.
+6. **Load.** Settlement keeps a reserved floor of ~13k rows/s (all 500k bets in 5 min) and uses
+   spare capacity above it. Under contention, new bets are shed first (D-38, D-43).
 
 ## What we give up
 - **Settlement speed depends on spare writer capacity.** A result landing during a goal burst

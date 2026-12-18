@@ -956,3 +956,13 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
 - Cost: −$73/month (no EKS control plane).
 - Revisit: multi-cloud portability, operators or fine-grained scaling (Karpenter/KEDA) needed, or a
   team that can sustain Kubernetes on-call.
+
+### D-43 Settlement keeps a reserved capacity floor — DECIDED (owner, 2026-12-17; amends D-37)
+- Owner (O-24 rows 7 and 30): reserve capacity for settlement instead of assuming other traffic
+  stops; under contention, control the admission of new bets.
+- Reconciled with D-37 ("settlement yields during bursts"): settlement always keeps a floor of
+  ~13k rows/s (500k bets × 7.8 rows / 300 s ≈ 8% of 170k), which guarantees the 5-minute bound.
+  Above the floor it uses spare capacity and slows during placement bursts. At SHED (90%), new
+  bets are refused before the floor is touched (consistent with D-38's priority order).
+- Burst + floor = 96k + 13k = 109k rows/s (64%): no shedding needed at 1x.
+- O-24 rows 4, 7, 8 and 16 rewritten by the owner (AI drafts replaced).

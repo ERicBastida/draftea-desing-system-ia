@@ -25,9 +25,11 @@ One bet settled costs 7.8 rows on average (8 for a win, 6 for a loss, plus the o
 | Saturation (placement only) | 21,250 | 170k | 100% |
 
 - **Settlement time (brief Q3).** 95% of 500k bets in 60 s means 7.9k bets/s, or 62k rows/s,
-  spread over both shards in chunks of 5k. During a burst, settlement yields to placement and
-  only uses spare capacity. The worst case, a result landing during a goal burst, still fits:
-  93% of capacity.
+  spread over both shards in chunks of 5k. Settlement always keeps a **reserved floor of ~13k
+  rows/s** (8% of capacity): enough to settle all 500k bets within 5 minutes. Above that floor it
+  uses spare capacity. Under contention, new bets are shed before the floor is touched (D-43).
+  The worst case, a result landing during a goal burst at full speed, still fits: 93% of
+  capacity.
 - **Reads.** 240k balance reads/s are served by Redis (3 shards). A cache miss goes to a shard
   replica. Reads never touch the writer.
 - **Latency budget (`latency.py`, p99).**
