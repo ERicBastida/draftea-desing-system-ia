@@ -41,9 +41,12 @@ One bet settled costs 7.8 rows on average (8 for a win, 6 for a loss, plus the o
   A fixed ~50 ms covers the edge, auth, cache and network. The rest is database time, which
   grows by 1/(1 − utilization).
 
-**What breaks first at 10x (brief Q7).** The shard writers, on row writes. Nothing else is near
-its limit: the app tier is stateless, Redis scales by shards, and SNS/SQS have no practical
-ceiling.
+**What breaks first (brief Q7).** Not the database: the **SNS publish quota**. The default is
+30k msg/s per account in us-east-1 and may be lower in Mexico (to verify). The 1x burst already
+needs ~32k msg/s: ~2 events per bet plus ~7.9k settled/s. That is a soft limit, so we raise it
+before launch. At 10x (~320k msg/s) it is the reason to move events to a partitioned log
+(MSK/Kinesis, O-25). Second come the **shard writers** on row writes, which the alarm levels
+below watch. The app tier is stateless and Redis scales by shards.
 
 | Level | Writer load | What fires | 1x growth that reaches it |
 |---|---|---|---|
@@ -58,7 +61,7 @@ these break in order:
 
 1. Commit rate per writer (to measure in T068).
 2. The Redis hot key for a viral market (mitigation: an in-process market cache).
-3. SNS publish cost, which grows linearly.
+3. Connection fan-in from app pods to shards (mitigation: RDS Proxy per shard).
 
 ## SLOs and how we measure them
 

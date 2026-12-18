@@ -37,8 +37,8 @@ DELIVERABLES = [
     ("docs/operations.md", 3, "Capacity math, SLOs and measurement, failure modes, rollout, cost", 90, "Replace T1 with the benchmark when run"),
     ("docs/decisions/", None, "5 to 8 ADRs, 1 page each", 90, "7 written; owner review; O-25 Kafka revisit"),
     ("specs/", None, "Specs and prompts for an AI agent: tasks, acceptance criteria, guardrails", 85, "Run /speckit-analyze"),
-    ("ai/transcripts/", None, "Complete, unedited AI conversation exports", 0, "Export and reconcile personal data"),
-    ("ai/notes.md", 1, "Where the AI was wrong, overrides, what was verified", 80, "Update at the end"),
+    ("ai/transcripts/", None, "Complete, unedited AI conversation exports", 90, "Re-run ai/export_transcripts.py right before submitting"),
+    ("ai/notes.md", 1, "Where the AI was wrong, overrides, what was verified", 95, "Add any O-24 episode"),
     ("src/", None, "Optional: thinnest slice that retires the riskiest part", 100, "Not built by decision (D-41); optional in the brief"),
 ]
 deliverables = []

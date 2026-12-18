@@ -4,7 +4,7 @@
   "brief_asks": "Design in one page: approach, 5 decisions, 3 risks, next steps",
   "complete_pct": 75,
   "next_step": "Add the not-built list from O-24; trim to 1 page",
-  "words": 524,
+  "words": 507,
   "limit_pages": 1,
   "limit_words": 500,
   "pages_used": 1.0
@@ -44,20 +44,20 @@
   "brief_asks": "Capacity math, SLOs and measurement, failure modes, rollout, cost",
   "complete_pct": 90,
   "next_step": "Replace T1 with the benchmark when run",
-  "words": 1373,
+  "words": 1440,
   "limit_pages": 3,
   "limit_words": 1500,
-  "pages_used": 2.7
+  "pages_used": 2.9
  },
  {
   "deliverable": "docs/decisions/",
   "brief_asks": "5 to 8 ADRs, 1 page each",
   "complete_pct": 90,
   "next_step": "7 written; owner review; O-25 Kafka revisit",
-  "words": 2704,
+  "words": 2749,
   "limit_pages": null,
   "limit_words": null,
-  "pages_used": 5.4,
+  "pages_used": 5.5,
   "count": 7
  },
  {
@@ -73,23 +73,23 @@
  {
   "deliverable": "ai/transcripts/",
   "brief_asks": "Complete, unedited AI conversation exports",
-  "complete_pct": 0,
-  "next_step": "Export and reconcile personal data",
-  "words": 0,
+  "complete_pct": 90,
+  "next_step": "Re-run ai/export_transcripts.py right before submitting",
+  "words": 197177,
   "limit_pages": null,
   "limit_words": null,
-  "pages_used": 0.0,
-  "count": 0
+  "pages_used": 394.4,
+  "count": 2
  },
  {
   "deliverable": "ai/notes.md",
   "brief_asks": "Where the AI was wrong, overrides, what was verified",
-  "complete_pct": 80,
-  "next_step": "Update at the end",
-  "words": 549,
+  "complete_pct": 95,
+  "next_step": "Add any O-24 episode",
+  "words": 460,
   "limit_pages": 1,
   "limit_words": 500,
-  "pages_used": 1.1
+  "pages_used": 0.9
  },
  {
   "deliverable": "src/",

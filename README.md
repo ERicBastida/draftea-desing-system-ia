@@ -14,11 +14,11 @@ A Go modular monolith on Aurora PostgreSQL in AWS Mexico.
   - events leave through a transactional outbox;
   - every external input (PSP, results, retries) is absorbed by a unique key.
 
-We sized it with scripts (`specs/capacity/`), not intuition: writes bind, reads do not.
+Sized with scripts (`specs/capacity/`): writes bind, reads do not.
 
 ## The 5 decisions that matter most
 1. **Modular monolith, not microservices** ([ADR 0001](docs/decisions/0001-modular-monolith.md)).
-   A bet and its hold in one transaction beats a saga, for 6 engineers and a 400 ms budget.
+   A bet and its hold in one transaction beats a saga for 6 engineers and 400 ms.
 2. **Double-entry immutable ledger** ([0002](docs/decisions/0002-double-entry-ledger.md)).
    Σ postings proves every balance. Corrections are reversals, never edits.
 3. **One-step synchronous placement** ([0003](docs/decisions/0003-synchronous-placement.md)).
@@ -45,12 +45,10 @@ and a WORM archive with a daily NOM-151 seal ([0007](docs/decisions/0007-region-
    that conflicts with 400 ms.
 
 ## What I would do next
-1. Run T068 and the staging burst test (T071). Replace T1 and the alarm levels with measured
-   numbers.
-2. Ask Draftea the questions in `docs/assumptions.md`: odds tolerance, past-post, limits, the
-   correction window.
-3. Build and rehearse the bucket-move tool before the first split is needed (WARN at 60%).
-4. Verify mx-central-1 services and prices, and get a NOM-151 provider quote.
+1. Run T068 and the burst test (T071); replace T1 and the alarm levels with measured numbers.
+2. Raise the SNS publish quota (the 1x burst needs ~32k msg/s); verify mx-central-1 services.
+3. Ask Draftea the questions in `docs/assumptions.md`.
+4. Build and rehearse the bucket-move tool before WARN (60%).
 
 ## Repository map
 | Path | Content |

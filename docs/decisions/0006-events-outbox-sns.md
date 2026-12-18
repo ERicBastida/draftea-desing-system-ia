@@ -27,12 +27,17 @@
 - **Replay:** beyond SQS retention, events are rebuilt from the ledger with the same ids.
 
 ## What we give up
+- **Throughput headroom:**
+  - The SNS publish quota (30k msg/s, soft) is already needed at the 1x burst (~32k msg/s). We
+    raise it before launch.
+  - At 10x it forces a partitioned log.
 - **Ordering:** consumers get it from `sequence`, not from the transport, so they must buffer or
   tolerate reordering.
 - **Retention:** there is no long retention. Replays are an operator action.
 - **Write cost:** 2 extra row writes per event (insert + status update).
 
 ## What would make us change our mind
+- Volume past what a raised SNS quota allows: ~10x, per O-22.
 - More consumers that need replay on their own.
 - Event volume that makes SNS cost exceed an MSK cluster.
 - The team gaining Kafka operations experience.
