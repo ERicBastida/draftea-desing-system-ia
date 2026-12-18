@@ -202,3 +202,49 @@ internal/
   set-based batching, cache-aside with versioned balances, CQRS-lite, admission control.
 - **Considered and left out:** microservices, event sourcing, sagas, a separate read database,
   Aurora Limitless, DynamoDB. The reasons are in `docs/decisions/`.
+
+## What we chose not to build, and what we left unsolved (brief Q9)
+
+Each row says what we chose instead, what that costs us, and what would make us revisit it. The
+full Spanish working sheet, with the owner's reasoning, is `specs/o24-not-built.tsv`.
+
+**Not built**
+
+| Not built | Instead | What it costs us | Revisit when |
+|---|---|---|---|
+| Microservices; network calls between modules | Modular monolith; in-process calls through ports | No independent scaling, deploy or fault isolation per module | A module's scaling, availability or release needs cannot be met inside the monolith |
+| Kafka / MSK | SNS + SQS standard, publisher behind a port | No long replay, log retention or stream processing | Long replay, consumers rebuilding from scratch, stream processing, or volume past the SNS quota (~10x) |
+| Another cloud or multi-cloud | AWS, Mexico region | Lock-in to AWS services | Total cost, regulation or regional availability favor another platform |
+| 8 shards from day one | 2 × r8g.8xlarge, 1,024 buckets (D-39) | Moving buckets when we grow | WARN level (60%) in real metrics |
+| One big vertical writer | 2 shards at the same price | Run 2 shards from day one | T068 shows one writer holds burst + settlement with margin |
+| Infrastructure per special event | Same database; load shedding and priorities | A hot event can affect everything if the writer saturates | Sustained degradation that caching and admission control cannot fix |
+| 2× capacity paid 24/7 | Load shedding; settlement yields during bursts | Some bettors get "high demand, retry" in extreme peaks | Shedding fires often in real events, or the business rejects it |
+| Distributed SQL (Limitless, Cockroach, Spanner) | Aurora PostgreSQL, app-level sharding | We build and run the sharding | N shards or split operations cost more than a proven managed option |
+| DynamoDB | PostgreSQL for everything | No managed horizontal scaling; partitioning and indexes are our job | Benchmarks show Postgres misses targets and a bounded pattern justifies a second store |
+| Event sourcing | Immutable double-entry ledger | No generic rebuild of every aggregate's history | Audit or debugging needs history the ledger does not hold |
+| Saga or orchestrator (Temporal, Step Functions) | Local ACID transactions + our durable tasks | We own leases, retries, heartbeats, fencing, recovery | Distributed workflows multiply, or our engine costs more than adopting one |
+| Separate read database (full CQRS) | Projections + versioned cache | Complex reads still hit the main database; projections lag | Read volume or complexity affects the writer |
+| Two-phase placement (202 PENDING + async acceptance) | One synchronous transaction (D-40) | No fast acknowledgement when the DB is slow; one commit per bet | T068 shows commit latency breaks the p99, or live markets need a bet delay |
+| Authoritative balance or distributed locks in Redis | Conditional `UPDATE` in Postgres; Redis is a cache | Strongly consistent reads must hit the database | Authoritative reads saturate the database (optimize the query first) |
+| SNS/SQS FIFO | Standard topics + per-stream sequences | Consumers order and deduplicate themselves | A consumer needs transport ordering within FIFO limits (300 msg/s per group) |
+| Exactly-once delivery | At-least-once, stable ids, idempotent consumers | Consumers keep processing state and tolerate duplicates | A business need that idempotency and reconciliation cannot meet |
+| Total order of a market's events | Order per stream and per result version | A consumer needing a global order must coordinate itself | A consumer or regulator requires a total order with a defined scope |
+| Managed schema registry | Schemas in Git, compatibility checked in CI | No catalog, discovery or runtime validation | More teams and producers, or runtime governance needed |
+| Hash chain per entry / QLDB | WORM copy (S3 Object Lock) + daily NOM-151 seal | No cryptographic link between entries | Audit or regulation requires per-entry cryptographic proof |
+| Outbox with a cursor + failures table | State per row (D-35) | More updates and storage per event; cleanup needed | Pending rows or scan cost become a measured bottleneck |
+| API Gateway and WAF on all traffic | ALB + WAF on write and auth endpoints | No per-client quotas or central API policies | Many API consumers, per-client quotas or central auth |
+| ECS / Lambda | EKS, if the team knows Kubernetes; otherwise ECS | Cluster cost and operational complexity | The team lacks Kubernetes experience or we do not need its ecosystem |
+| Aurora Serverless v2 | Provisioned instances, sized by benchmark | Less elasticity; idle capacity off-peak | Load variability or idle cost justify serverless, or the SLOs are missed |
+| JVM languages | Go | Fewer libraries in some integrations | A concrete ecosystem, hiring or productivity need |
+| Reconciliation that moves money | The reconciler detects and alerts; corrections need approval | Slower resolution, human time | A bounded set of frequent, deterministic cases with authorization and audit controls |
+| Automatic shard rebalancing | Split triggered by an operator, run as a durable task | Slower redistribution, operator work | Splits become frequent or imbalance affects capacity or SLOs |
+
+**Left unsolved (accepted risks)**
+
+| Risk | Current stance | Impact | Resolve |
+|---|---|---|---|
+| Regional DR (one AWS region in Mexico) | Multi-AZ + protected backups | A regional outage stops service until restored elsewhere; RTO/RPO not guaranteed | Before production, once residency rules are known |
+| Real write capacity (no benchmark) | T1: 85k rows/s per 8xl, full write path | Under-sizing, missed p99, backlog in peaks | Before production and on any load or schema change (T068) |
+| Settlement SLO when a result lands in a burst | Settlement yields; admission control protects money | Settlement or placement latency may degrade in extremes | When load tests or real metrics show missed targets |
+| Cache hot key on a viral market at 10x | Local cache, TTL with jitter, singleflight, concurrency limits | Stampede, latency, unexpected load on Redis or Postgres | When per-key metrics show concentration that threatens SLOs |
+| SNS publish quota (30k msg/s) already reached at 1x | Raise the quota before launch; the relay applies backpressure and keeps events | Event propagation lags if the quota is short | When projected or measured throughput nears the limit, or outbox age passes its threshold |

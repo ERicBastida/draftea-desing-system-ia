@@ -1,8 +1,6 @@
 <!-- HARD LIMIT: 1 page. Reviewers stop reading at the limit. -->
 # Draftea — Wallet and Bet Settlement
 
-> Status: draft. "What we decided not to build" is being finalized from the O-24 review.
-
 ## Approach
 A Go modular monolith on Aurora PostgreSQL in AWS Mexico.
 
@@ -50,13 +48,12 @@ and a WORM archive with a daily NOM-151 seal ([0007](docs/decisions/0007-region-
 3. Ask Draftea the questions in `docs/assumptions.md`.
 4. Build and rehearse the bucket-move tool before WARN (60%).
 
-## Repository map
-| Path | Content |
-|---|---|
-| [docs/assumptions.md](docs/assumptions.md) | Gaps and conflicts in the brief, assumptions, questions |
-| [docs/architecture.md](docs/architecture.md) | Components, diagrams, code organization |
-| [docs/data-and-events.md](docs/data-and-events.md) | Stores, schemas, consistency, event catalog |
-| [docs/operations.md](docs/operations.md) | Capacity, SLOs, failure modes, rollout, cost |
-| [docs/decisions/](docs/decisions/) | 7 ADRs |
-| [specs/](specs/) | Spec, plan, 72 tasks, design log (D-01..D-40), capacity models |
-| [ai/](ai/) | Transcripts and notes on AI collaboration |
+## What we chose not to build
+- **Not built:** microservices, Kafka, event sourcing, distributed SQL, a separate read database,
+  exactly-once delivery, automatic rebalancing, reconciliation that moves money.
+- **Left unsolved:** regional DR and unmeasured write capacity.
+- **Full list (32 items),** each with its cost and the trigger to revisit it:
+  [architecture.md](docs/architecture.md#what-we-chose-not-to-build-and-what-we-left-unsolved-brief-q9).
+
+Specs for an AI agent (spec, plan, 72 tasks, design log D-01..D-41, capacity scripts) are in
+[specs/](specs/). AI transcripts and notes are in [ai/](ai/).

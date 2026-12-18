@@ -928,3 +928,12 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
   its defense. Code that was not run would be indefensible anyway (no Go/Docker in this setup).
 - The riskiest assumption (T1 write capacity and one commit per bet) stays an explicit, named risk
   in the README, retired by benchmark T068 as the first implementation task.
+
+### O-24 What we chose not to build — RESOLVED (owner, 2026-12-17)
+- The owner answered 27 of 32 rows (why, cost of not having it, trigger to revisit) in
+  `specs/o24-not-built.tsv`. The AI drafted the other 5 (rows 4, 5, 7, 8, 16) from D-08..D-39,
+  marked "[borrador IA, a confirmar]".
+- Rows 5, 13, 24 and 29 were stale after D-39/D-40 and were updated. Row 13 flipped: the owner's
+  own trigger ("when the SLO needs a synchronous definitive answer that one local transaction can
+  guarantee within budget") is exactly what D-40 met, so two-phase is now the thing not built.
+- Published in English as the Q9 section of docs/architecture.md, summarized in the README.

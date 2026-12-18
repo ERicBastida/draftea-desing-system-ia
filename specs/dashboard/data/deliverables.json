@@ -2,9 +2,9 @@
  {
   "deliverable": "README.md",
   "brief_asks": "Design in one page: approach, 5 decisions, 3 risks, next steps",
-  "complete_pct": 75,
-  "next_step": "Add the not-built list from O-24; trim to 1 page",
-  "words": 507,
+  "complete_pct": 95,
+  "next_step": "Final read by the owner",
+  "words": 491,
   "limit_pages": 1,
   "limit_words": 500,
   "pages_used": 1.0
@@ -22,12 +22,12 @@
  {
   "deliverable": "docs/architecture.md",
   "brief_asks": "Components, context/container/3 sequence diagrams, code organization",
-  "complete_pct": 85,
-  "next_step": "Review rendering; sync after any change",
-  "words": 1440,
+  "complete_pct": 95,
+  "next_step": "Final read by the owner",
+  "words": 2542,
   "limit_pages": 6,
   "limit_words": 3000,
-  "pages_used": 2.9
+  "pages_used": 5.1
  },
  {
   "deliverable": "docs/data-and-events.md",
@@ -65,10 +65,10 @@
   "brief_asks": "Specs and prompts for an AI agent: tasks, acceptance criteria, guardrails",
   "complete_pct": 85,
   "next_step": "Run /speckit-analyze",
-  "words": 25331,
+  "words": 25445,
   "limit_pages": null,
   "limit_words": null,
-  "pages_used": 50.7
+  "pages_used": 50.9
  },
  {
   "deliverable": "ai/transcripts/",

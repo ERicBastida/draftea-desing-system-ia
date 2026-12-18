@@ -30,9 +30,9 @@ def count(rel, pattern):
 
 # path, limit (pages or None), what the brief asks, ESTIMATE % complete, next step
 DELIVERABLES = [
-    ("README.md", 1, "Design in one page: approach, 5 decisions, 3 risks, next steps", 75, "Add the not-built list from O-24; trim to 1 page"),
+    ("README.md", 1, "Design in one page: approach, 5 decisions, 3 risks, next steps", 95, "Final read by the owner"),
     ("docs/assumptions.md", 1, "Gaps, assumption taken, question for Draftea", 60, "Add the technical gaps (feed latency, corrections, residency, pull API)"),
-    ("docs/architecture.md", 6, "Components, context/container/3 sequence diagrams, code organization", 85, "Review rendering; sync after any change"),
+    ("docs/architecture.md", 6, "Components, context/container/3 sequence diagrams, code organization", 95, "Final read by the owner"),
     ("docs/data-and-events.md", 5, "Stores, schemas, access patterns, consistency, event catalog", 90, "Review after O-24 answers"),
     ("docs/operations.md", 3, "Capacity math, SLOs and measurement, failure modes, rollout, cost", 90, "Replace T1 with the benchmark when run"),
     ("docs/decisions/", None, "5 to 8 ADRs, 1 page each", 90, "7 written; owner review; O-25 Kafka revisit"),
@@ -64,7 +64,7 @@ QUESTIONS = [
     ("Q6", "Event contract for 5 teams", 95, 90),
     ("Q7", "What breaks first at 10x", 95, 90),
     ("Q8", "Code organization and patterns", 95, 85),
-    ("Q9", "What we chose not to build", 40, 5),
+    ("Q9", "What we chose not to build", 100, 95),
 ]
 questions = [{"question": q, "topic": t, "design_pct": d, "written_pct": w} for q, t, d, w in QUESTIONS]
 
