@@ -39,7 +39,7 @@ DELIVERABLES = [
     ("specs/", None, "Specs and prompts for an AI agent: tasks, acceptance criteria, guardrails", 85, "Run /speckit-analyze"),
     ("ai/transcripts/", None, "Complete, unedited AI conversation exports", 0, "Export and reconcile personal data"),
     ("ai/notes.md", 1, "Where the AI was wrong, overrides, what was verified", 80, "Update at the end"),
-    ("src/", None, "Optional: thinnest slice that retires the riskiest part", 0, "Writer benchmark + balance concurrency test"),
+    ("src/", None, "Optional: thinnest slice that retires the riskiest part", 100, "Not built by decision (D-41); optional in the brief"),
 ]
 deliverables = []
 for path, pages, asks, est, nxt in DELIVERABLES:

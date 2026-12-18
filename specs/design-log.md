@@ -922,3 +922,9 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
   so no placement transaction that read the market as OPEN is still in flight.
 - SLOs: decision p99 < 400 ms (model: 88 ms normal, 133 ms burst, 350 ms at SHED 90%); the
   separate decision SLO of D-26 collapses into it. Load shedding at 90% is what keeps the SLO.
+
+### D-41 No code in src/ — DECIDED (owner, 2026-12-17)
+- The brief makes src/ optional. The owner chose not to submit code: time goes to the design and
+  its defense. Code that was not run would be indefensible anyway (no Go/Docker in this setup).
+- The riskiest assumption (T1 write capacity and one commit per bet) stays an explicit, named risk
+  in the README, retired by benchmark T068 as the first implementation task.
