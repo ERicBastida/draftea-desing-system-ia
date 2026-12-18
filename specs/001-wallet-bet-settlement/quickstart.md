@@ -16,7 +16,7 @@ make it          # integration tests per module (testcontainers)
 make e2e         # end-to-end suites, one per user story
 make fault       # kill/duplicate/reorder scenarios
 ```
-In dev, every PR in a stack deploys to its own EKS namespace (`make dev-deploy`), and CI runs
+In dev, every PR in a stack deploys its own ephemeral ECS services (`make dev-deploy`), and CI runs
 `make e2e` against it.
 
 ## Validation scenarios (map to spec acceptance scenarios)

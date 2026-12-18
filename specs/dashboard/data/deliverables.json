@@ -24,7 +24,7 @@
   "brief_asks": "Components, context/container/3 sequence diagrams, code organization",
   "complete_pct": 95,
   "next_step": "Final read by the owner",
-  "words": 2542,
+  "words": 2558,
   "limit_pages": 6,
   "limit_words": 3000,
   "pages_used": 5.1
@@ -44,7 +44,7 @@
   "brief_asks": "Capacity math, SLOs and measurement, failure modes, rollout, cost",
   "complete_pct": 90,
   "next_step": "Replace T1 with the benchmark when run",
-  "words": 1440,
+  "words": 1441,
   "limit_pages": 3,
   "limit_words": 1500,
   "pages_used": 2.9
@@ -65,20 +65,20 @@
   "brief_asks": "Specs and prompts for an AI agent: tasks, acceptance criteria, guardrails",
   "complete_pct": 85,
   "next_step": "Run /speckit-analyze",
-  "words": 25445,
+  "words": 25686,
   "limit_pages": null,
   "limit_words": null,
-  "pages_used": 50.9
+  "pages_used": 51.4
  },
  {
   "deliverable": "ai/transcripts/",
   "brief_asks": "Complete, unedited AI conversation exports",
   "complete_pct": 90,
   "next_step": "Re-run ai/export_transcripts.py right before submitting",
-  "words": 197177,
+  "words": 205148,
   "limit_pages": null,
   "limit_words": null,
-  "pages_used": 394.4,
+  "pages_used": 410.3,
   "count": 2
  },
  {

@@ -30,7 +30,7 @@ every user story closes with an end-to-end task.
 - **Definition of Done (every task)**:
   1. Its AC are met by automated tests.
   2. `make test it` passes locally.
-  3. It is deployed to its dev namespace and the related `make e2e` subset passes there.
+  3. It is deployed to its dev environment and the related `make e2e` subset passes there.
   4. It is reviewed by the review pair (plan.md).
 - **Cross-module work**: the providing module first ships a *contract* task (port interface +
   in-memory fake). Consumers code against the fake until the adapter lands.
@@ -49,8 +49,8 @@ every user story closes with an end-to-end task.
   - AC: `make up` is healthy in under 2 min. `make down` leaves no state behind.
 - [ ] T003 (PLT · plt/03) CI in `.github/workflows/ci.yml` and `src/.golangci.yml`: lint, depguard module boundaries, a forbidden-`float` rule for money types, unit and integration jobs
   - AC: a PR that imports `internal/betting/domain` from `internal/settlement` fails CI. A `float64` money field fails lint. The pipeline runs in under 10 min.
-- [ ] T004 (PLT · plt/04) Dev environment in `deploy/terraform/dev/` and `deploy/helm/`: Aurora (2 small shards + coordination) in mx-central-1, ElastiCache, SNS/SQS, S3 bucket with Object Lock, one Helm chart per process, one ephemeral namespace per PR
-  - AC: opening a PR deploys its namespace and runs a smoke test. Closing the PR destroys it. The Object Lock bucket rejects a delete from an admin role.
+- [ ] T004 (PLT · plt/04) Dev environment in `deploy/terraform/dev/` and `deploy/terraform/modules/ecs-service/`: Aurora (2 small shards + coordination) in mx-central-1, ElastiCache, SNS/SQS, S3 bucket with Object Lock, one ECS service module per process (orchestrator-agnostic: env config, health checks, SIGTERM), ephemeral services per PR
+  - AC: opening a PR deploys its services and runs a smoke test. Closing the PR destroys it. The Object Lock bucket rejects a delete from an admin role.
 
 ---
 

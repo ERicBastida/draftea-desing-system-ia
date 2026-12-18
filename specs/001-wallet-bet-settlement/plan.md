@@ -47,7 +47,7 @@ seal. Region: AWS Mexico (Central).
 - Concurrency/fault: race detector, plus fault-injection tests (kill a worker mid-chunk, duplicate
   and reorder inputs).
 
-**Target Platform**: Linux containers on EKS, AWS `mx-central-1`. D-30
+**Target Platform**: Linux containers on ECS (EC2 Graviton capacity providers), AWS `mx-central-1`. D-30, D-42
 
 **Project Type**: Backend web service (modular monolith, several process types from one codebase).
 
@@ -161,7 +161,7 @@ src/
     ├── e2e/            # one suite per user story
     ├── fault/          # kill/duplicate/reorder scenarios
     └── load/           # k6 scripts
-deploy/                 # IaC (Terraform) + Helm charts, one chart per process type
+deploy/                 # IaC (Terraform), one ECS service module per process type
 ```
 
 **Structure Decision**: a single Go module under `src/` (the brief's optional code folder). Module

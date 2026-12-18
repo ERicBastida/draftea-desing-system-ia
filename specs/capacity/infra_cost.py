@@ -69,7 +69,6 @@ lines = [
     ("Aurora backups/PITR beyond free tier", 500, 500, "ASSUMPTION"),
     (f"App monolith (peak {peak_app:.0f} / base {base_app} x c7g.4xl, avg {avg_app:.1f})", avg_app * C7G_4XL_H * H, avg_app * C7G_4XL_H * H * (1 - SAVINGS_PLAN), "scheduled scale-up before live events"),
     (f"WebSocket push (peak {peak_ws} / base {base_ws} x c7g.2xl)", avg_ws * C7G_2XL_H * H, avg_ws * C7G_2XL_H * H * (1 - SAVINGS_PLAN), "400k concurrent conns"),
-    ("EKS control plane", EKS_H * H, EKS_H * H, ""),
     ("Redis cache (3 shards x primary+replica r7g.large)", 6 * REDIS_R7G_L_H * H, 6 * REDIS_R7G_L_H * H * (1 - SAVINGS_PLAN), "balances, market state, odds"),
     (f"ALB (~{lcu:.0f} LCU avg)", 2 * ALB_H * H + lcu * LCU_H * H, 2 * ALB_H * H + lcu * LCU_H * H, ""),
     (f"SNS publish ({events_m/1e9:.1f} B events/mo)", events_m / 1e6 * SNS_PER_M, events_m / 1e6 * SNS_PER_M, "standard topics"),

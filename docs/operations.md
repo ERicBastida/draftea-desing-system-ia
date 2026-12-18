@@ -119,13 +119,13 @@ total applies the Mexico (Central) uplift of about 9%.
 |---|---|---|
 | Aurora PG: 2 shards × r8g.8xlarge writer + standby | $16.8k | $10.6k |
 | Aurora storage, backups, coordination store | $3.3k | $3.1k |
-| App tier on EKS + WebSocket push | $3.5k | $2.4k |
+| App tier on ECS (EC2) + WebSocket push | $3.4k | $2.4k |
 | Redis | $1.0k | $0.7k |
 | SNS + SQS (5 consumers, batched) | $2.1k | $2.1k |
 | Observability | $1.5k | $1.5k |
 | Network, ALB, WAF (writes only), misc | $2.1k | $2.1k |
 | WORM archive + NOM-151 seal | $0.7k | $0.7k |
-| **Total, mx-central-1** | **≈ $33.1k** | **≈ $24.9k** |
+| **Total, mx-central-1** | **≈ $33.0k** | **≈ $24.8k** |
 
 - The database is 55% of the bill, or about $0.04 per 1,000 bets.
 - Three choices avoided ~$36k/month:

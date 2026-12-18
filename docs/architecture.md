@@ -33,7 +33,7 @@ flowchart TB
         ALB[ALB + WAF on write/auth endpoints]
         GW[WebSocket / SSE gateway]
     end
-    subgraph App["Go modular monolith (one image, EKS)"]
+    subgraph App["Go modular monolith (one image, ECS on EC2)"]
         API[API process<br/>placement in one tx, balance reads, deposits, withdrawals<br/>admission control + load shedding]
         SET[Settlement workers<br/>set-based chunks, lease + fencing]
         ING[Ingestion<br/>odds, markets, results inbox, PSP webhooks]
@@ -233,7 +233,7 @@ full Spanish working sheet, with the owner's reasoning, is `specs/o24-not-built.
 | Hash chain per entry / QLDB | WORM copy (S3 Object Lock) + daily NOM-151 seal | No cryptographic link between entries | Audit or regulation requires per-entry cryptographic proof |
 | Outbox with a cursor + failures table | State per row (D-35) | More updates and storage per event; cleanup needed | Pending rows or scan cost become a measured bottleneck |
 | API Gateway and WAF on all traffic | ALB + WAF on write and auth endpoints | No per-client quotas or central API policies | Many API consumers, per-client quotas or central auth |
-| ECS / Lambda | EKS, if the team knows Kubernetes; otherwise ECS | Cluster cost and operational complexity | The team lacks Kubernetes experience or we do not need its ecosystem |
+| EKS (Kubernetes) / Lambda | ECS on EC2 Graviton (D-42); orchestrator-agnostic images and config | Less fine-grained scaling (Karpenter, KEDA), smaller ecosystem, more AWS lock-in | Portability, operators or fine scaling needed, or a team that can run Kubernetes on-call; the migration can be outsourced |
 | Aurora Serverless v2 | Provisioned instances, sized by benchmark | Less elasticity; idle capacity off-peak | Load variability or idle cost justify serverless, or the SLOs are missed |
 | JVM languages | Go | Fewer libraries in some integrations | A concrete ecosystem, hiring or productivity need |
 | Reconciliation that moves money | The reconciler detects and alerts; corrections need approval | Slower resolution, human time | A bounded set of frequent, deterministic cases with authorization and audit controls |

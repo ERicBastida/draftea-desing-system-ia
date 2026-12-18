@@ -937,3 +937,22 @@ Correction to T1's rounded figures: the lean path is 9 rows/bet, not 8 → peak 
   own trigger ("when the SLO needs a synchronous definitive answer that one local transaction can
   guarantee within budget") is exactly what D-40 met, so two-phase is now the thing not built.
 - Published in English as the Q9 section of docs/architecture.md, summarized in the README.
+
+### D-42 Compute: ECS on EC2 (Graviton), not EKS — DECIDED (owner, 2026-12-17; closes O-24 row 23)
+- Owner: the team already carries a heavy learning load and few resources; no more complexity.
+  The owner has ECS experience. Kubernetes experience exists too, but in one person only.
+- ECS with EC2 capacity providers (c7g, managed scaling) rather than Fargate: tasks start faster
+  on warm capacity during a 60 s goal burst, and the cost model stays the same. Scheduled
+  scale-up before live events (unchanged).
+- Keep a migration to EKS cheap (possible outsourcing later), as guardrails from day one:
+  1. Images and config orchestrator-agnostic: env vars + Secrets Manager, health endpoints,
+     graceful SIGTERM, logs to stdout, OpenTelemetry.
+  2. No ECS APIs in application code. Coordination (leases, fencing, durable tasks) lives in our
+     DB, not in the orchestrator — it moves unchanged.
+  3. One Terraform module per process type, with its inputs (CPU, memory, replicas, scaling
+     signals) declared once, so they translate mechanically to Deployments/HPA.
+  4. Traffic through ALB target groups, so ECS and EKS can run side by side with weighted
+     routing during a migration and roll back by weight.
+- Cost: −$73/month (no EKS control plane).
+- Revisit: multi-cloud portability, operators or fine-grained scaling (Karpenter/KEDA) needed, or a
+  team that can sustain Kubernetes on-call.

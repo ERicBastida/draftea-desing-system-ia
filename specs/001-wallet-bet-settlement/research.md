@@ -9,7 +9,7 @@ Items marked **[verify]** are assumptions to confirm in the first sprint.
 - **Rationale**:
   - The owner's experience.
   - Goroutines and bounded pools (`errgroup.SetLimit`) fit settlement chunks, relays and per-request work.
-  - Single static binaries are simple to run on EKS.
+  - Single static binaries are simple to run on ECS.
 - **Alternatives**: Kotlin/JVM (mature ecosystem, heavier runtime, team ramp-up), Rust (safety,
   slower delivery for 6 people).
 
@@ -94,10 +94,10 @@ Items marked **[verify]** are assumptions to confirm in the first sprint.
   - One end-to-end suite per user story.
   - k6 load tests in dev/staging for SC-001..SC-004 and SC-008.
   - A write-capacity benchmark replaces assumption T1.
-- **Local**: `docker compose` with the same topology. **Dev**: an EKS namespace per PR stack (ephemeral).
+- **Local**: `docker compose` with the same topology. **Dev**: an ephemeral set of ECS services per PR stack.
 
 ## R-13 Infrastructure and CI
-- **Decision**: Terraform for AWS and Helm (one chart per process type).
+- **Decision**: Terraform for AWS, one ECS service module per process type (D-42). Images and config stay orchestrator-agnostic so a later move to EKS is mechanical.
 - **CI** (GitHub Actions) runs, in order:
   1. lint (golangci-lint, depguard boundaries, a no-float-money rule)
   2. unit tests
